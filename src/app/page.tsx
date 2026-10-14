@@ -3,24 +3,28 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Bell,
-  BriefcaseBusiness,
   CalendarDays,
-  ChevronDown,
   Clock3,
   Search,
   Users,
   Wallet,
 } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar";
+import { useAttendance } from "@/hooks/use-attendance";
 import { useEmployees } from "@/hooks/use-employees";
+import { useLocalDate } from "@/hooks/use-local-date";
+import { usePayroll } from "@/hooks/use-payroll";
+import { formatMoney } from "@/lib/payroll";
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const today = useLocalDate();
   const { employees, error, reset } = useEmployees();
+  const { records: attendanceRecords } = useAttendance();
+  const { records: payrollRecords } = usePayroll();
+  const currentPeriod = today.slice(0, 7);
   const filteredEmployees = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return employees;
@@ -32,7 +36,18 @@ export default function Home() {
     );
   }, [employees, query]);
   const activeEmployees = employees.filter((employee) => employee.status === "Active").length;
-  const employeesOnLeave = employees.filter((employee) => employee.status === "On leave").length;
+  const attendanceHeadcount = employees.filter((employee) => employee.status !== "Inactive").length;
+  const todaysAttendance = attendanceRecords.filter((record) => record.date === today);
+  const presentCount = todaysAttendance.filter((record) => record.status === "Present" || record.status === "Late").length;
+  const employeesOnLeave = todaysAttendance.filter((record) => record.status === "On leave").length;
+  const attendanceRate = attendanceHeadcount ? Math.round((presentCount / attendanceHeadcount) * 100) : 0;
+  const payrollTotal = payrollRecords
+    .filter((record) => record.period === currentPeriod)
+    .reduce((sum, record) => sum + record.basePayCents + record.bonusCents - record.deductionsCents, 0);
+  const recentStarters = [...employees]
+    .filter((employee) => employee.startDate)
+    .sort((first, second) => second.startDate.localeCompare(first.startDate))
+    .slice(0, 3);
 
   return (
     <main className="app-shell" id="overview">
@@ -74,15 +89,11 @@ export default function Home() {
           )}
           <div className="page-heading">
             <div>
-              <p className="eyebrow">WEDNESDAY, OCTOBER 14, 2026</p>
-              <h1>Good morning, Sarah <span>✦</span></h1>
-              <p className="page-subtitle">Here&apos;s what&apos;s happening with your team today.</p>
+              <p className="eyebrow">PEOPLE OPERATIONS / WORKSPACE OVERVIEW</p>
+              <h1>Your team, at a glance</h1>
+              <p className="page-subtitle">A clear view of your people and today&apos;s work.</p>
             </div>
-            <button className="date-button" type="button">
-              <CalendarDays size={16} />
-              This month
-              <ChevronDown size={15} />
-            </button>
+            <Link className="primary-button" href="/employees">Manage employees <ArrowRight size={15} /></Link>
           </div>
 
           <section className="stats-grid" aria-label="Workforce summary">
@@ -93,8 +104,7 @@ export default function Home() {
               </div>
               <strong className="stat-value">{employees.length}</strong>
               <div className="stat-foot">
-                <span className="trend positive"><ArrowUpRight size={14} /> 12.5%</span>
-                <span>vs. last month</span>
+                <span>Active employment status</span>
               </div>
             </article>
             <article className="stat-card">
@@ -104,8 +114,7 @@ export default function Home() {
               </div>
               <strong className="stat-value">{activeEmployees} <small>/ {employees.length}</small></strong>
               <div className="stat-foot">
-                <span className="trend positive">Active</span>
-                <span>in the directory</span>
+                <span>{presentCount} recorded present</span>
               </div>
             </article>
             <article className="stat-card" id="leave">
@@ -115,21 +124,20 @@ export default function Home() {
               </div>
               <strong className="stat-value">{employeesOnLeave.toString().padStart(2, "0")}</strong>
               <div className="stat-foot">
-                <span className="trend neutral">Today</span>
-                <span>on leave</span>
+                <span>{employeesOnLeave.toString().padStart(2, "0")}</span>
+                <span>recorded today</span>
               </div>
             </article>
-            <article className="stat-card" id="payroll">
+            <Link className="stat-card stat-card-link" href="/payroll" id="payroll">
               <div className="stat-topline">
                 <span className="stat-label">Payroll this month</span>
                 <span className="stat-icon blue"><Wallet size={18} /></span>
               </div>
-              <strong className="stat-value">$842,400</strong>
+              <strong className="stat-value">{formatMoney(payrollTotal)}</strong>
               <div className="stat-foot">
-                <span className="trend negative"><ArrowDownRight size={14} /> 2.1%</span>
-                <span>vs. last month</span>
+                <span>Current month demo register</span>
               </div>
-            </article>
+            </Link>
           </section>
 
           <section className="content-grid">
@@ -188,52 +196,50 @@ export default function Home() {
               <article className="panel attendance-panel" id="attendance">
                 <div className="panel-heading">
                   <div>
-                    <h2>Attendance</h2>
-                    <p>Today, October 14</p>
+                    <h2>Today&apos;s attendance</h2>
+                    <p>{presentCount} of {attendanceHeadcount} marked present</p>
                   </div>
-                  <button className="more-button" aria-label="Attendance options" type="button">···</button>
+                  <Link className="text-link" href="/attendance">Register <ArrowRight size={14} /></Link>
                 </div>
                 <div className="attendance-summary">
                   <div className="attendance-number">
-                    <strong>87<span>%</span></strong>
-                    <small>of your team is in</small>
+                    <strong>{attendanceRate}<span>%</span></strong>
+                    <small>of team in register</small>
                   </div>
-                  <div className="attendance-ring" aria-label="87 percent attendance">
-                    <span>87%</span>
+                  <div
+                    className="attendance-ring"
+                    aria-label={`${attendanceRate} percent attendance`}
+                    style={{ background: `conic-gradient(#577260 0deg ${attendanceRate * 3.6}deg, #e9ece8 ${attendanceRate * 3.6}deg 360deg)` }}
+                  >
+                    <span>{attendanceRate}%</span>
                   </div>
                 </div>
                 <div className="attendance-legend">
-                  <span><i className="legend-present" /> Present <strong>216</strong></span>
-                  <span><i className="legend-away" /> Away <strong>32</strong></span>
+                  <span><i className="legend-present" /> Present <strong>{presentCount}</strong></span>
+                  <span><i className="legend-away" /> Not recorded <strong>{Math.max(attendanceHeadcount - todaysAttendance.length, 0)}</strong></span>
                 </div>
               </article>
 
               <article className="panel birthdays-panel" id="events">
                 <div className="panel-heading">
                   <div>
-                    <h2>Coming up</h2>
-                    <p>Don&apos;t miss these moments</p>
+                    <h2>Recent starters</h2>
+                    <p>Latest additions to the directory</p>
                   </div>
-                  <a className="subtle-link" href="#events">See calendar</a>
+                  <Link className="subtle-link" href="/employees">Directory</Link>
                 </div>
-                <div className="event-row">
-                  <div className="event-date"><strong>16</strong><small>OCT</small></div>
-                  <span className="event-avatar birthday-avatar">🎂</span>
-                  <div className="event-copy"><strong>Birthday</strong><small>Alex Morgan · Design</small></div>
-                  <span className="event-days">in 2 days</span>
-                </div>
-                <div className="event-row">
-                  <div className="event-date"><strong>18</strong><small>OCT</small></div>
-                  <span className="event-avatar work-avatar"><BriefcaseBusiness size={16} /></span>
-                  <div className="event-copy"><strong>Work anniversary</strong><small>Jordan Lee · Engineering</small></div>
-                  <span className="event-days">in 4 days</span>
-                </div>
-                <div className="event-row">
-                  <div className="event-date"><strong>21</strong><small>OCT</small></div>
-                  <span className="event-avatar birthday-avatar">🎂</span>
-                  <div className="event-copy"><strong>Birthday</strong><small>Sam Taylor · Product</small></div>
-                  <span className="event-days">in 7 days</span>
-                </div>
+                {recentStarters.map((employee) => (
+                  <div className="event-row" key={employee.id}>
+                    <span className="employee-avatar mint">
+                      {employee.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                    </span>
+                    <div className="event-copy"><strong>{employee.name}</strong><small>{employee.role} · {employee.department}</small></div>
+                    <span className="event-days">{new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(new Date(`${employee.startDate}T12:00:00`))}</span>
+                  </div>
+                ))}
+                {recentStarters.length === 0 && (
+                  <div className="recent-empty">Add start dates to employee profiles to see recent starters.</div>
+                )}
               </article>
             </div>
           </section>

@@ -1,27 +1,27 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
   CircleHelp,
   Clock3,
   LayoutDashboard,
   Users,
+  UserPlus,
   Wallet,
 } from "lucide-react";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees";
+  activePage: "overview" | "employees" | "attendance" | "payroll";
 };
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview" },
   { label: "Employees", icon: Users, href: "/employees", page: "employees" },
-  { label: "Attendance", icon: Clock3, href: "/#attendance" },
+  { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance" },
   { label: "Leave", icon: CalendarDays, href: "/#leave", count: "4" },
-  { label: "Payroll", icon: Wallet, href: "/#payroll" },
-  { label: "Team calendar", icon: CalendarDays, href: "/#events" },
+  { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll" },
+  { label: "Recent starters", icon: UserPlus, href: "/#events" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
@@ -47,10 +47,12 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
         <p className="nav-label">WORKSPACE</p>
         {navigation.map(({ label, icon: Icon, href, page, count }) => (
           <Link
+            aria-label={label}
             aria-current={page === activePage ? "page" : undefined}
             className={`nav-item${page === activePage ? " active" : ""}`}
             href={href}
             key={label}
+            title={label}
           >
             <Icon size={18} strokeWidth={1.8} />
             <span>{label}</span>
@@ -58,11 +60,6 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           </Link>
         ))}
 
-        <p className="nav-label nav-label-spaced">ORGANIZATION</p>
-        <Link className="nav-item" href="/#organization">
-          <BriefcaseBusiness size={18} strokeWidth={1.8} />
-          <span>Departments</span>
-        </Link>
       </nav>
 
       <div className="sidebar-bottom">

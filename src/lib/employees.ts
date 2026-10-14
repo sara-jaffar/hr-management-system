@@ -93,6 +93,24 @@ function isEmployee(value: unknown): value is Employee {
   );
 }
 
+function isLegacyEmployee(value: unknown): value is {
+  name: string;
+  email: string;
+  role: string;
+  department: string;
+  status: "Full-time" | "Part-time";
+} {
+  if (typeof value !== "object" || value === null) return false;
+  const employee = value as Record<string, unknown>;
+  return (
+    typeof employee.name === "string" &&
+    typeof employee.email === "string" &&
+    typeof employee.role === "string" &&
+    typeof employee.department === "string" &&
+    (employee.status === "Full-time" || employee.status === "Part-time")
+  );
+}
+
 export function loadEmployees(): Employee[] {
   const stored = window.localStorage.getItem(EMPLOYEE_STORAGE_KEY);
   if (stored === null) {
@@ -105,11 +123,28 @@ export function loadEmployees(): Employee[] {
   }
 
   const parsed: unknown = JSON.parse(stored);
-  if (!Array.isArray(parsed) || !parsed.every(isEmployee)) {
+  if (!Array.isArray(parsed)) {
     throw new Error("Saved employee data is invalid. Clear the saved directory and try again.");
   }
+  if (parsed.every(isEmployee)) return parsed;
 
-  return parsed;
+  if (parsed.every(isLegacyEmployee)) {
+    const migratedEmployees: Employee[] = parsed.map((employee, index) => ({
+      id: `employee-legacy-${index}-${employee.email.toLowerCase()}`,
+      name: employee.name,
+      email: employee.email,
+      role: employee.role,
+      department: employee.department,
+      employmentType: employee.status,
+      status: "Active",
+      startDate: "",
+      phone: "",
+    }));
+    persistEmployees(migratedEmployees);
+    return migratedEmployees;
+  }
+
+  throw new Error("Saved employee data is invalid. Clear the saved directory and try again.");
 }
 
 export function persistEmployees(employees: Employee[]): void {
