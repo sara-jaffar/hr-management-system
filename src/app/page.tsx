@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -9,144 +10,33 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
-  CircleHelp,
   Clock3,
-  LayoutDashboard,
   Search,
   Users,
   Wallet,
 } from "lucide-react";
-
-const employees = [
-  {
-    name: "Olivia Rhye",
-    email: "olivia.rhye@untitledui.com",
-    role: "Product Designer",
-    department: "Design",
-    status: "Full-time",
-    initials: "OR",
-    color: "peach",
-  },
-  {
-    name: "Phoenix Baker",
-    email: "phoenix.baker@untitledui.com",
-    role: "Engineering Manager",
-    department: "Engineering",
-    status: "Full-time",
-    initials: "PB",
-    color: "lavender",
-  },
-  {
-    name: "Lana Steiner",
-    email: "lana.steiner@untitledui.com",
-    role: "Frontend Developer",
-    department: "Engineering",
-    status: "Full-time",
-    initials: "LS",
-    color: "mint",
-  },
-  {
-    name: "Demi Wilkinson",
-    email: "demi.wilkinson@untitledui.com",
-    role: "Product Manager",
-    department: "Product",
-    status: "Part-time",
-    initials: "DW",
-    color: "blue",
-  },
-  {
-    name: "Candice Wu",
-    email: "candice.wu@untitledui.com",
-    role: "Growth Marketer",
-    department: "Marketing",
-    status: "Full-time",
-    initials: "CW",
-    color: "rose",
-  },
-];
-
-const navigation = [
-  { label: "Overview", icon: LayoutDashboard, href: "#overview", active: true },
-  { label: "Employees", icon: Users, href: "#employees" },
-  { label: "Attendance", icon: Clock3, href: "#attendance" },
-  { label: "Leave", icon: CalendarDays, href: "#leave", count: "4" },
-  { label: "Payroll", icon: Wallet, href: "#payroll" },
-  { label: "Team calendar", icon: CalendarDays, href: "#events" },
-];
+import { AppSidebar } from "@/components/app-sidebar";
+import { useEmployees } from "@/hooks/use-employees";
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const { employees, error, reset } = useEmployees();
   const filteredEmployees = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return employees;
 
     return employees.filter((employee) =>
-      [
-        employee.name,
-        employee.email,
-        employee.role,
-        employee.department,
-      ].some((value) => value.toLowerCase().includes(normalizedQuery)),
+      [employee.name, employee.email, employee.role, employee.department].some(
+        (value) => value.toLowerCase().includes(normalizedQuery),
+      ),
     );
-  }, [query]);
+  }, [employees, query]);
+  const activeEmployees = employees.filter((employee) => employee.status === "Active").length;
+  const employeesOnLeave = employees.filter((employee) => employee.status === "On leave").length;
 
   return (
     <main className="app-shell" id="overview">
-      <aside className="sidebar">
-        <a className="brand" href="#overview" aria-label="Peoplewise home">
-          <span className="brand-mark">
-            <Users size={19} strokeWidth={2.4} />
-          </span>
-          <span>peoplewise</span>
-        </a>
-
-        <div className="workspace-switcher">
-          <span className="workspace-avatar">A</span>
-          <span className="workspace-copy">
-            <strong>Acme Inc.</strong>
-            <small>Workspace</small>
-          </span>
-          <ChevronDown size={16} />
-        </div>
-
-        <nav className="side-nav" aria-label="Main navigation">
-          <p className="nav-label">WORKSPACE</p>
-          {navigation.map(({ label, icon: Icon, href, active, count }) => (
-            <a
-              className={`nav-item${active ? " active" : ""}`}
-              href={href}
-              key={label}
-            >
-              <Icon size={18} strokeWidth={1.8} />
-              <span>{label}</span>
-              {count && <span className="nav-count">{count}</span>}
-            </a>
-          ))}
-
-          <p className="nav-label nav-label-spaced">ORGANIZATION</p>
-          <a className="nav-item" href="#organization">
-            <BriefcaseBusiness size={18} strokeWidth={1.8} />
-            <span>Departments</span>
-          </a>
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="help-card">
-            <div className="help-icon"><CircleHelp size={17} /></div>
-            <strong>Need a hand?</strong>
-            <p>Visit our help center to get started.</p>
-            <a href="mailto:support@peoplewise.example">Get support <ArrowRight size={14} /></a>
-          </div>
-          <button className="profile-button" type="button">
-            <span className="profile-avatar">SC</span>
-            <span className="profile-copy">
-              <strong>Sarah Chen</strong>
-              <small>HR Administrator</small>
-            </span>
-            <ChevronDown size={16} />
-          </button>
-        </div>
-      </aside>
+      <AppSidebar activePage="overview" />
 
       <section className="main-area">
         <header className="topbar">
@@ -176,6 +66,12 @@ export default function Home() {
         </header>
 
         <div className="page-content">
+          {error && (
+            <div className="directory-error" role="alert">
+              <span>{error}</span>
+              <button className="secondary-button" onClick={reset} type="button">Restore sample directory</button>
+            </div>
+          )}
           <div className="page-heading">
             <div>
               <p className="eyebrow">WEDNESDAY, OCTOBER 14, 2026</p>
@@ -195,7 +91,7 @@ export default function Home() {
                 <span className="stat-label">Total employees</span>
                 <span className="stat-icon purple"><Users size={18} /></span>
               </div>
-              <strong className="stat-value">248</strong>
+              <strong className="stat-value">{employees.length}</strong>
               <div className="stat-foot">
                 <span className="trend positive"><ArrowUpRight size={14} /> 12.5%</span>
                 <span>vs. last month</span>
@@ -203,13 +99,13 @@ export default function Home() {
             </article>
             <article className="stat-card">
               <div className="stat-topline">
-                <span className="stat-label">Present today</span>
+                <span className="stat-label">Active employees</span>
                 <span className="stat-icon green"><Clock3 size={18} /></span>
               </div>
-              <strong className="stat-value">216 <small>/ 248</small></strong>
+              <strong className="stat-value">{activeEmployees} <small>/ {employees.length}</small></strong>
               <div className="stat-foot">
-                <span className="trend positive"><ArrowUpRight size={14} /> 4.2%</span>
-                <span>vs. last week</span>
+                <span className="trend positive">Active</span>
+                <span>in the directory</span>
               </div>
             </article>
             <article className="stat-card" id="leave">
@@ -217,10 +113,10 @@ export default function Home() {
                 <span className="stat-label">On leave</span>
                 <span className="stat-icon amber"><CalendarDays size={18} /></span>
               </div>
-              <strong className="stat-value">08</strong>
+              <strong className="stat-value">{employeesOnLeave.toString().padStart(2, "0")}</strong>
               <div className="stat-foot">
                 <span className="trend neutral">Today</span>
-                <span>across 4 departments</span>
+                <span>on leave</span>
               </div>
             </article>
             <article className="stat-card" id="payroll">
@@ -243,7 +139,7 @@ export default function Home() {
                   <h2>People</h2>
                   <p>A snapshot of your growing team.</p>
                 </div>
-                <a className="text-link" href="#employees">View all <ArrowRight size={15} /></a>
+                <Link className="text-link" href="/employees">View all <ArrowRight size={15} /></Link>
               </div>
               <div className="table-wrap">
                 <table>
@@ -260,7 +156,9 @@ export default function Home() {
                       <tr key={employee.email}>
                         <td>
                           <div className="employee-cell">
-                            <span className={`employee-avatar ${employee.color}`}>{employee.initials}</span>
+                            <span className={`employee-avatar ${["peach", "lavender", "mint", "blue", "rose"][employee.name.charCodeAt(0) % 5]}`}>
+                              {employee.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                            </span>
                             <span className="employee-info">
                               <strong>{employee.name}</strong>
                               <small>{employee.email}</small>
@@ -269,7 +167,7 @@ export default function Home() {
                         </td>
                         <td>{employee.role}</td>
                         <td><span className="department-pill">{employee.department}</span></td>
-                        <td><span className={`status-pill ${employee.status === "Full-time" ? "status-full" : "status-part"}`}><i />{employee.status}</span></td>
+                        <td><span className={`status-pill ${employee.status === "Active" ? "status-full" : employee.status === "On leave" ? "status-part" : "status-inactive"}`}><i />{employee.status}</span></td>
                       </tr>
                     ))}
                     {filteredEmployees.length === 0 && (
@@ -281,8 +179,8 @@ export default function Home() {
                 </table>
               </div>
               <div className="table-footer">
-                <span>Showing <strong>{filteredEmployees.length}</strong> of 248 employees</span>
-                <a href="#employees">Browse directory <ArrowRight size={14} /></a>
+                <span>Showing <strong>{filteredEmployees.length}</strong> of {employees.length} employees</span>
+                <Link href="/employees">Browse directory <ArrowRight size={14} /></Link>
               </div>
             </article>
 
