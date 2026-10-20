@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
+import { signIn } from "@/app/actions/sign-in";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -28,13 +28,10 @@ export function LoginForm() {
   const onSubmit = async (values: LoginValues) => {
     setServerError(null);
 
-    const result = await authClient.signIn.email({
-      email: values.email,
-      password: values.password,
-    });
+    const result = await signIn(values);
 
-    if (result.error) {
-      setServerError("Unable to sign in with those credentials.");
+    if (!result.success) {
+      setServerError(result.message);
       return;
     }
 

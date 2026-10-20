@@ -1,0 +1,124 @@
+"use server";
+
+import { headers } from "next/headers";
+import { z } from "zod";
+import { AuditAction, UserStatus } from "@/generated/prisma/enums";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+const loginSchema = z.object({
+  email: z.string().trim().email().max(320),
+  password: z.string().min(1).max(128),
+});
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+const GENERIC_LOGIN_ERROR = "Unable to sign in with those credentials.";
+
+type LoginResult =
+  | { success: true }
+  | { success: false; message: string };
+
+function requestMetadata(requestHeaders: Headers) {
+  return {
+    ipAddress: requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    userAgent: requestHeaders.get("user-agent"),
+  };
+}
+
+export async function signIn(input: unknown): Promise<LoginResult> {
+  // TODO: Add distributed IP/email rate limiting before authentication.
+  const parsed = loginSchema.safeParse(input);
+  const requestHeaders = await headers();
+  const metadata = requestMetadata(requestHeaders);
+
+  if (!parsed.success) {
+    return { success: false, message: GENERIC_LOGIN_ERROR };
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      status: true,
+      lockedUntil: true,
+      failedLoginAttempts: true,
+    },
+  });
+
+  const now = new Date();
+  const isLocked = user?.lockedUntil !== null && user?.lockedUntil !== undefined && user.lockedUntil > now;
+  const isActive = user?.status === UserStatus.ACTIVE;
+
+  if (isLocked || !isActive) {
+    if (user) {
+      await prisma.auditLog.create({
+        data: {
+          action: AuditAction.LOGIN_FAILURE,
+          success: false,
+          subjectId: user.id,
+          ...metadata,
+          metadata: { reason: isLocked ? "locked" : "inactive" },
+        },
+      });
+    }
+
+    return { success: false, message: GENERIC_LOGIN_ERROR };
+  }
+
+  try {
+    await auth.api.signInEmail({
+      body: {
+        email,
+        password: parsed.data.password,
+      },
+      headers: requestHeaders,
+    });
+
+    if (user) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: null },
+      });
+      await prisma.auditLog.create({
+        data: {
+          action: AuditAction.LOGIN_SUCCESS,
+          success: true,
+          subjectId: user.id,
+          ...metadata,
+        },
+      });
+    }
+
+    return { success: true };
+  } catch {
+    if (user) {
+      const failedLoginAttempts = user.failedLoginAttempts + 1;
+      const lockedUntil =
+        failedLoginAttempts >= MAX_FAILED_ATTEMPTS
+          ? new Date(Date.now() + LOCKOUT_MS)
+          : null;
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts, lockedUntil },
+      });
+      await prisma.auditLog.create({
+        data: {
+          action: AuditAction.LOGIN_FAILURE,
+          success: false,
+          subjectId: user.id,
+          ...metadata,
+          metadata: {
+            reason: "invalid_credentials",
+            failedLoginAttempts,
+            locked: lockedUntil !== null,
+          },
+        },
+      });
+    }
+
+    return { success: false, message: GENERIC_LOGIN_ERROR };
+  }
+}

@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
+import { nextCookies } from "better-auth/next-js";
 import argon2 from "argon2";
 import { prisma } from "@/lib/prisma";
 
@@ -46,4 +47,5 @@ export const auth = betterAuth({
       maxAge: 5 * 60,
     },
   },
+  plugins: [nextCookies()],
 });
