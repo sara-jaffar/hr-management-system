@@ -15,6 +15,20 @@ export const auth = betterAuth({
     provider: "postgresql",
     transaction: true,
   }),
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: true,
+        input: false,
+      },
+      status: {
+        type: "string",
+        required: true,
+        input: false,
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
