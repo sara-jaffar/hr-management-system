@@ -145,6 +145,31 @@ body {
   opacity: 0.65;
 }
 
+.placeholder-dashboard {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+
+.placeholder-dashboard h1,
+.placeholder-dashboard p {
+  margin: 0;
+}
+
+.placeholder-dashboard h1 {
+  color: var(--ink);
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+
+.placeholder-dashboard > p:last-child {
+  color: var(--muted);
+}
+
 button,
 input {
   font: inherit;

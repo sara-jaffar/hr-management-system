@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const protectedPaths = ["/", "/attendance", "/employees", "/payroll"];
+const protectedPaths = ["/", "/attendance", "/employees", "/payroll", "/dashboard"];
 
 function isProtectedPath(pathname: string): boolean {
   return protectedPaths.some(
@@ -25,5 +25,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/attendance/:path*", "/employees/:path*", "/payroll/:path*"],
+  matcher: [
+    "/",
+    "/attendance/:path*",
+    "/employees/:path*",
+    "/payroll/:path*",
+    "/dashboard/:path*",
+  ],
 };
