@@ -31,5 +31,6 @@ export const config = {
     "/employees/:path*",
     "/payroll/:path*",
     "/dashboard/:path*",
+    "/account/:path*",
   ],
 };
