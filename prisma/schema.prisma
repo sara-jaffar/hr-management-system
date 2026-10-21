@@ -32,6 +32,9 @@ enum AuditAction {
   PASSWORD_CHANGED
   PASSWORD_RESET_REQUESTED
   ACCESS_DENIED
+  EMPLOYEE_CREATED
+  EMPLOYEE_UPDATED
+  EMPLOYEE_DEACTIVATED
   ATTENDANCE_CORRECTED
 }
 
@@ -47,31 +50,33 @@ enum AttendanceSource {
   IMPORT
 }
 
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
 model User {
-  id                  String             @id
+  id                  String       @id
   name                String
-  email               String             @unique
-  emailVerified       Boolean            @default(false)
+  email               String       @unique
+  emailVerified       Boolean      @default(false)
   image               String?
-  role                Role               @default(EMPLOYEE)
-  status              UserStatus         @default(INVITED)
-  failedLoginAttempts Int                @default(0)
+  role                Role         @default(EMPLOYEE)
+  status              UserStatus   @default(INVITED)
+  failedLoginAttempts Int          @default(0)
   lockedUntil         DateTime?
   createdAt           DateTime
   updatedAt           DateTime
-  managerId           String?
   sessions            Session[]
   accounts            Account[]
-  manager             User?              @relation("UserManager", fields: [managerId], references: [id], onDelete: SetNull)
-  directReports       User[]             @relation("UserManager")
-  targetTokens        AuthToken[]        @relation("TokenTarget")
-  createdTokens       AuthToken[]        @relation("TokenCreator")
-  auditEvents         AuditLog[]         @relation("AuditSubject")
-  actedAuditEvents    AuditLog[]         @relation("AuditActor")
-  attendanceRecords   AttendanceRecord[]
-  workSchedule        WorkSchedule?
-
-  @@index([managerId])
+  targetTokens        AuthToken[]  @relation("TokenTarget")
+  createdTokens       AuthToken[]  @relation("TokenCreator")
+  auditEvents         AuditLog[]   @relation("AuditSubject")
+  actedAuditEvents    AuditLog[]   @relation("AuditActor")
+  employeeProfile     Employee?
+  createdDepartments  Department[] @relation("DepartmentCreator")
+  createdPositions    Position[]   @relation("PositionCreator")
 }
 
 model Session {
@@ -154,9 +159,65 @@ model AuditLog {
   @@index([subjectId, createdAt])
 }
 
+model Department {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String     @unique
+  description String?
+  createdById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+  createdBy   User?      @relation("DepartmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  employees   Employee[]
+  positions   Position[]
+
+  @@index([deletedAt])
+}
+
+model Position {
+  id           String     @id @default(uuid()) @db.Uuid
+  title        String
+  departmentId String     @db.Uuid
+  createdById  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy    User?      @relation("PositionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  employees    Employee[]
+
+  @@unique([departmentId, title])
+  @@index([deletedAt])
+}
+
+model Employee {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @unique
+  departmentId      String             @db.Uuid
+  positionId        String             @db.Uuid
+  managerId         String?            @db.Uuid
+  status            EmployeeStatus     @default(ACTIVE)
+  startDate         DateTime           @db.Date
+  phone             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  deletedAt         DateTime?
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  department        Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  position          Position           @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  manager           Employee?          @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports     Employee[]         @relation("EmployeeManager")
+  attendanceRecords AttendanceRecord[]
+
+  @@index([departmentId])
+  @@index([positionId])
+  @@index([managerId])
+  @@index([status, deletedAt])
+}
+
 model AttendanceRecord {
   id         String           @id @default(cuid())
-  employeeId String
+  employeeId String           @db.Uuid
   date       DateTime         @db.Date
   clockIn    DateTime?
   clockOut   DateTime?
@@ -164,32 +225,9 @@ model AttendanceRecord {
   source     AttendanceSource @default(SELF_SERVICE)
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
-  employee   User             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee   Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
 
   @@unique([employeeId, date])
   @@index([date])
   @@index([employeeId, date])
-}
-
-model WorkSchedule {
-  id             String    @id @default(cuid())
-  employeeId     String    @unique
-  timezone       String    @default("UTC")
-  mondayStart    DateTime? @db.Time(3)
-  mondayEnd      DateTime? @db.Time(3)
-  tuesdayStart   DateTime? @db.Time(3)
-  tuesdayEnd     DateTime? @db.Time(3)
-  wednesdayStart DateTime? @db.Time(3)
-  wednesdayEnd   DateTime? @db.Time(3)
-  thursdayStart  DateTime? @db.Time(3)
-  thursdayEnd    DateTime? @db.Time(3)
-  fridayStart    DateTime? @db.Time(3)
-  fridayEnd      DateTime? @db.Time(3)
-  saturdayStart  DateTime? @db.Time(3)
-  saturdayEnd    DateTime? @db.Time(3)
-  sundayStart    DateTime? @db.Time(3)
-  sundayEnd      DateTime? @db.Time(3)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  employee       User      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 }
