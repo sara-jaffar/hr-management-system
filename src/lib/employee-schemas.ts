@@ -19,15 +19,7 @@ const employeeFieldsSchema = z.object({
   phone: z.string().trim().max(50, "Phone number is too long.").nullable().optional(),
 });
 
-export const createEmployeeSchema = employeeFieldsSchema.superRefine((input, context) => {
-  if (input.managerId === input.userId) {
-    context.addIssue({
-      code: "custom",
-      path: ["managerId"],
-      message: "An employee cannot manage themselves.",
-    });
-  }
-});
+export const createEmployeeSchema = employeeFieldsSchema;
 
 export const updateEmployeeSchema = employeeFieldsSchema
   .omit({ userId: true })
