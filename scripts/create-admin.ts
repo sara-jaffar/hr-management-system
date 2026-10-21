@@ -140,11 +140,15 @@ async function main(): Promise<void> {
   console.log(`Created SUPER_ADMIN account for ${input.email}.`);
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : "Unable to create administrator.");
-  process.exitCode = 1;
-} finally {
-  await prisma.$disconnect();
+async function run(): Promise<void> {
+  try {
+    await main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "Unable to create administrator.");
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
+  }
 }
+
+void run();
