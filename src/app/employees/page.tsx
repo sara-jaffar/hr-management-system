@@ -3,6 +3,8 @@ import { Users } from "lucide-react";
 import { listEmployees } from "@/app/actions/employees";
 import { AppSidebar } from "@/components/app-sidebar";
 
+export const instant = false;
+
 type EmployeesPageProps = {
   searchParams: Promise<{
     search?: string;
