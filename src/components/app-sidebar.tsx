@@ -11,21 +11,38 @@ import {
   Wallet,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
+import { authClient } from "@/lib/auth-client";
+import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
 
 type AppSidebarProps = {
   activePage: "overview" | "employees" | "attendance" | "payroll";
 };
 
-const navigation = [
-  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview" },
-  { label: "Employees", icon: Users, href: "/employees", page: "employees" },
-  { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance" },
-  { label: "Leave", icon: CalendarDays, href: "/#leave", count: "4" },
-  { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll" },
-  { label: "Recent starters", icon: UserPlus, href: "/#events" },
+const navigation: readonly {
+  label: string;
+  icon: typeof LayoutDashboard;
+  href: string;
+  page?: AppSidebarProps["activePage"];
+  permission: Permission;
+  count?: string;
+}[] = [
+  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
+  { label: "Employees", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
+  { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
+  { label: "Leave", icon: CalendarDays, href: "/#leave", permission: "leave:view", count: "4" },
+  { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-all" },
+  { label: "Recent starters", icon: UserPlus, href: "/#events", permission: "employee:view-all" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
+  const { data: session } = authClient.useSession();
+  const roleValue =
+    session?.user && "role" in session.user ? session.user.role : null;
+  const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
+  const visibleNavigation = role
+    ? navigation.filter(({ permission }) => hasPermission(role, permission))
+    : [];
+
   return (
     <aside className="sidebar">
       <Link className="brand" href="/" aria-label="Peoplewise home">
@@ -46,7 +63,7 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
 
       <nav className="side-nav" aria-label="Main navigation">
         <p className="nav-label">WORKSPACE</p>
-        {navigation.map(({ label, icon: Icon, href, page, count }) => (
+        {visibleNavigation.map(({ label, icon: Icon, href, page, count }) => (
           <Link
             aria-label={label}
             aria-current={page === activePage ? "page" : undefined}

@@ -1,10 +1,10 @@
 import { PasswordResetRequestForm } from "@/components/password-reset-form";
-import { requireRole } from "@/lib/auth-authorization";
+import { requirePermission } from "@/lib/auth-authorization";
 
 export const instant = false;
 
 export default async function AdminResetPasswordPage() {
-  await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
+  await requirePermission("admin:reset-password");
 
   return (
     <main className="auth-page">

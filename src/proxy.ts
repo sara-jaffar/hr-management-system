@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { recordDeniedAccess } from "@/lib/access-audit";
+import {
+  hasPermission,
+  isUserRole,
+  permissionForPath,
+} from "@/lib/permissions";
 
 const protectedPaths = [
   "/",
@@ -30,6 +36,20 @@ export async function proxy(request: NextRequest) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("returnTo", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  const permission = permissionForPath(request.nextUrl.pathname);
+  if (!isUserRole(session.user.role)) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  if (permission && !hasPermission(session.user.role, permission)) {
+    await recordDeniedAccess(request.headers, {
+      actorId: session.user.id,
+      permission,
+      path: request.nextUrl.pathname,
+    });
+    return NextResponse.redirect(new URL("/403", request.url));
   }
 
   return NextResponse.next();

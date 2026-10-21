@@ -1,10 +1,10 @@
 import { ChangePasswordForm, LogoutButton } from "@/components/account-actions";
-import { requireRole } from "@/lib/auth-authorization";
+import { requirePermission } from "@/lib/auth-authorization";
 
 export const instant = false;
 
 export default async function AccountPasswordPage() {
-  await requireRole(["SUPER_ADMIN", "HR_ADMIN", "MANAGER", "EMPLOYEE"]);
+  await requirePermission("account:password-change");
 
   return (
     <main className="auth-page">

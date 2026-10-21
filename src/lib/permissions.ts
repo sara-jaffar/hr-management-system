@@ -1,0 +1,85 @@
+export const USER_ROLES = ["SUPER_ADMIN", "HR_ADMIN", "MANAGER", "EMPLOYEE"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export function isUserRole(value: string): value is UserRole {
+  return USER_ROLES.some((role) => role === value);
+}
+
+export const PERMISSIONS = [
+  "dashboard:view",
+  "account:password-change",
+  "employee:view-all",
+  "employee:create",
+  "employee:update",
+  "employee:delete",
+  "attendance:view-all",
+  "attendance:manage",
+  "payroll:view-all",
+  "payroll:manage",
+  "payroll:approve",
+  "leave:view",
+  "leave:approve",
+  "admin:invite",
+  "admin:reset-password",
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
+  SUPER_ADMIN: PERMISSIONS,
+  HR_ADMIN: [
+    "dashboard:view",
+    "account:password-change",
+    "employee:view-all",
+    "employee:create",
+    "employee:update",
+    "employee:delete",
+    "attendance:view-all",
+    "attendance:manage",
+    "payroll:view-all",
+    "payroll:manage",
+    "payroll:approve",
+    "leave:view",
+    "leave:approve",
+    "admin:invite",
+    "admin:reset-password",
+  ],
+  MANAGER: [
+    "dashboard:view",
+    "account:password-change",
+    "employee:view-all",
+    "attendance:view-all",
+    "attendance:manage",
+    "payroll:view-all",
+    "leave:view",
+    "leave:approve",
+  ],
+  EMPLOYEE: ["dashboard:view", "account:password-change", "leave:view"],
+};
+
+type RoutePermission = {
+  prefix: string;
+  permission: Permission;
+};
+
+export const routePermissions: readonly RoutePermission[] = [
+  { prefix: "/admin/invite", permission: "admin:invite" },
+  { prefix: "/admin/reset-password", permission: "admin:reset-password" },
+  { prefix: "/employees", permission: "employee:view-all" },
+  { prefix: "/attendance", permission: "attendance:view-all" },
+  { prefix: "/payroll", permission: "payroll:view-all" },
+  { prefix: "/account", permission: "account:password-change" },
+  { prefix: "/dashboard", permission: "dashboard:view" },
+  { prefix: "/", permission: "dashboard:view" },
+];
+
+export function hasPermission(role: UserRole, permission: Permission): boolean {
+  return permissionsByRole[role].includes(permission);
+}
+
+export function permissionForPath(pathname: string): Permission | null {
+  return (
+    routePermissions.find(
+      ({ prefix }) => pathname === prefix || (prefix !== "/" && pathname.startsWith(`${prefix}/`)),
+    )?.permission ?? null
+  );
+}
