@@ -35,6 +35,19 @@ enum AuditAction {
   EMPLOYEE_CREATED
   EMPLOYEE_UPDATED
   EMPLOYEE_DEACTIVATED
+  ATTENDANCE_CORRECTED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+}
+
+enum AttendanceSource {
+  SELF_SERVICE
+  MANUAL
+  IMPORT
 }
 
 enum EmployeeStatus {
@@ -178,25 +191,43 @@ model Position {
 }
 
 model Employee {
-  id            String         @id @default(uuid()) @db.Uuid
-  userId        String         @unique
-  departmentId  String         @db.Uuid
-  positionId    String         @db.Uuid
-  managerId     String?        @db.Uuid
-  status        EmployeeStatus @default(ACTIVE)
-  startDate     DateTime       @db.Date
-  phone         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  deletedAt     DateTime?
-  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
-  department    Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  position      Position       @relation(fields: [positionId], references: [id], onDelete: Restrict)
-  manager       Employee?      @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
-  directReports Employee[]     @relation("EmployeeManager")
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @unique
+  departmentId      String             @db.Uuid
+  positionId        String             @db.Uuid
+  managerId         String?            @db.Uuid
+  status            EmployeeStatus     @default(ACTIVE)
+  startDate         DateTime           @db.Date
+  phone             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  deletedAt         DateTime?
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  department        Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  position          Position           @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  manager           Employee?          @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports     Employee[]         @relation("EmployeeManager")
+  attendanceRecords AttendanceRecord[]
 
   @@index([departmentId])
   @@index([positionId])
   @@index([managerId])
   @@index([status, deletedAt])
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  employeeId String           @db.Uuid
+  date       DateTime         @db.Date
+  clockIn    DateTime?
+  clockOut   DateTime?
+  status     AttendanceStatus @default(PRESENT)
+  source     AttendanceSource @default(SELF_SERVICE)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  employee   Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([employeeId, date])
 }
