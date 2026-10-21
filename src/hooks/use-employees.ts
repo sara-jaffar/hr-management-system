@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  EMPLOYEE_STORAGE_KEY,
-  INITIAL_EMPLOYEES,
-  loadEmployees,
-  persistEmployees,
-} from "@/lib/employees";
+import { listEmployees } from "@/app/actions/employees";
 import type { Employee } from "@/lib/employees";
 
 function errorMessage(error: unknown): string {
@@ -19,9 +14,27 @@ export function useEmployees() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback(async () => {
     try {
-      setEmployees(loadEmployees());
+      const result = await listEmployees({ page: 1, pageSize: 100 });
+      setEmployees(
+        result.employees.map((employee) => ({
+          id: employee.id,
+          name: employee.user.name,
+          email: employee.user.email,
+          role: employee.position.title,
+          department: employee.department.name,
+          status:
+            employee.status === "ACTIVE"
+              ? "Active"
+              : employee.status === "ON_LEAVE"
+                ? "On leave"
+                : "Inactive",
+          employmentType: "Full-time" as const,
+          startDate: employee.startDate,
+          phone: employee.phone ?? "",
+        })),
+      );
       setError("");
     } catch (loadError) {
       setError(errorMessage(loadError));
@@ -31,35 +44,11 @@ export function useEmployees() {
   }, []);
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(refresh, 0);
-
-    function handleStorage(event: StorageEvent) {
-      if (event.key === EMPLOYEE_STORAGE_KEY || event.key === null) refresh();
-    }
-
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.clearTimeout(initialLoad);
-      window.removeEventListener("storage", handleStorage);
-    };
+    const initialLoad = window.setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => window.clearTimeout(initialLoad);
   }, [refresh]);
 
-  const save = useCallback((nextEmployees: Employee[]) => {
-    try {
-      persistEmployees(nextEmployees);
-      setEmployees(nextEmployees);
-      setError("");
-      return true;
-    } catch (saveError) {
-      setError(errorMessage(saveError));
-      return false;
-    }
-  }, []);
-
-  const reset = useCallback(() => {
-    const initialEmployees = INITIAL_EMPLOYEES.map((employee) => ({ ...employee }));
-    return save(initialEmployees);
-  }, [save]);
-
-  return { employees, isLoading, error, save, reset };
+  return { employees, isLoading, error, refresh };
 }
