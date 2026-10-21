@@ -21,7 +21,7 @@ import { formatMoney } from "@/lib/payroll";
 export default function Home() {
   const [query, setQuery] = useState("");
   const today = useLocalDate();
-  const { employees, error, reset } = useEmployees();
+  const { employees, error } = useEmployees();
   const { records: attendanceRecords } = useAttendance();
   const { records: payrollRecords } = usePayroll();
   const currentPeriod = today.slice(0, 7);
@@ -84,7 +84,6 @@ export default function Home() {
           {error && (
             <div className="directory-error" role="alert">
               <span>{error}</span>
-              <button className="secondary-button" onClick={reset} type="button">Restore sample directory</button>
             </div>
           )}
           <div className="page-heading">
