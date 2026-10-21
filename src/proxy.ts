@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 
-const protectedPaths = ["/", "/attendance", "/employees", "/payroll", "/dashboard"];
+const protectedPaths = [
+  "/",
+  "/attendance",
+  "/employees",
+  "/payroll",
+  "/dashboard",
+  "/account",
+  "/admin",
+];
 
 function isProtectedPath(pathname: string): boolean {
   return protectedPaths.some(
@@ -8,14 +17,16 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (!isProtectedPath(request.nextUrl.pathname)) {
     return NextResponse.next();
   }
 
-  const sessionCookie = request.cookies.get("better-auth.session_token");
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
 
-  if (!sessionCookie) {
+  if (!session) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("returnTo", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
@@ -32,5 +43,6 @@ export const config = {
     "/payroll/:path*",
     "/dashboard/:path*",
     "/account/:path*",
+    "/admin/:path*",
   ],
 };

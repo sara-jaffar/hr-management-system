@@ -239,6 +239,14 @@ body {
   cursor: pointer;
 }
 
+.sidebar .account-logout {
+  margin-top: 10px;
+}
+
+.sidebar .account-logout button {
+  width: 100%;
+}
+
 .placeholder-dashboard {
   min-height: 100vh;
   display: grid;

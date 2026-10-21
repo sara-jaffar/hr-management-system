@@ -10,6 +10,7 @@ import {
   UserPlus,
   Wallet,
 } from "lucide-react";
+import { LogoutButton } from "@/components/account-actions";
 
 type AppSidebarProps = {
   activePage: "overview" | "employees" | "attendance" | "payroll";
@@ -69,14 +70,15 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           <p>Visit our help center to get started.</p>
           <a href="mailto:support@peoplewise.example">Get support <ArrowRight size={14} /></a>
         </div>
-        <button className="profile-button" type="button">
+        <div className="profile-button">
           <span className="profile-avatar">SC</span>
           <span className="profile-copy">
             <strong>Sarah Chen</strong>
             <small>HR Administrator</small>
           </span>
           <ChevronDown size={16} />
-        </button>
+        </div>
+        <LogoutButton />
       </div>
     </aside>
   );
