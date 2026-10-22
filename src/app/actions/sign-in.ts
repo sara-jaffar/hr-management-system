@@ -4,7 +4,9 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { AuditAction, UserStatus } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
+import { isUserRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { landingPathForRole } from "@/lib/role-routes";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(320),
@@ -16,7 +18,7 @@ const LOCKOUT_MS = 15 * 60 * 1000;
 const GENERIC_LOGIN_ERROR = "Unable to sign in with those credentials.";
 
 type LoginResult =
-  | { success: true }
+  | { success: true; redirectPath: string }
   | { success: false; message: string };
 
 function requestMetadata(requestHeaders: Headers) {
@@ -41,6 +43,7 @@ export async function signIn(input: unknown): Promise<LoginResult> {
     where: { email },
     select: {
       id: true,
+      role: true,
       status: true,
       lockedUntil: true,
       failedLoginAttempts: true,
@@ -64,6 +67,10 @@ export async function signIn(input: unknown): Promise<LoginResult> {
       });
     }
 
+    return { success: false, message: GENERIC_LOGIN_ERROR };
+  }
+
+  if (!user || !isUserRole(user.role)) {
     return { success: false, message: GENERIC_LOGIN_ERROR };
   }
 
@@ -91,7 +98,7 @@ export async function signIn(input: unknown): Promise<LoginResult> {
       });
     }
 
-    return { success: true };
+    return { success: true, redirectPath: landingPathForRole(user.role) };
   } catch {
     if (user) {
       const failedLoginAttempts = user.failedLoginAttempts + 1;
