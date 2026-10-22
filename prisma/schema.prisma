@@ -36,6 +36,11 @@ enum AuditAction {
   EMPLOYEE_UPDATED
   EMPLOYEE_DEACTIVATED
   ATTENDANCE_CORRECTED
+  PAYROLL_RUN_CREATED
+  PAYROLL_RUN_FINALIZED
+  PAYROLL_VIEWED
+  PAYSLIP_VIEWED
+  PAYROLL_REVERSAL_CREATED
 }
 
 enum AttendanceStatus {
@@ -56,27 +61,42 @@ enum EmployeeStatus {
   TERMINATED
 }
 
+enum PayrollRunStatus {
+  DRAFT
+  FINALIZED
+}
+
+enum PayslipItemKind {
+  BASE_SALARY
+  ALLOWANCE
+  DEDUCTION
+}
+
 model User {
-  id                  String       @id
-  name                String
-  email               String       @unique
-  emailVerified       Boolean      @default(false)
-  image               String?
-  role                Role         @default(EMPLOYEE)
-  status              UserStatus   @default(INVITED)
-  failedLoginAttempts Int          @default(0)
-  lockedUntil         DateTime?
-  createdAt           DateTime
-  updatedAt           DateTime
-  sessions            Session[]
-  accounts            Account[]
-  targetTokens        AuthToken[]  @relation("TokenTarget")
-  createdTokens       AuthToken[]  @relation("TokenCreator")
-  auditEvents         AuditLog[]   @relation("AuditSubject")
-  actedAuditEvents    AuditLog[]   @relation("AuditActor")
-  employeeProfile     Employee?
-  createdDepartments  Department[] @relation("DepartmentCreator")
-  createdPositions    Position[]   @relation("PositionCreator")
+  id                      String            @id
+  name                    String
+  email                   String            @unique
+  emailVerified           Boolean           @default(false)
+  image                   String?
+  role                    Role              @default(EMPLOYEE)
+  status                  UserStatus        @default(INVITED)
+  failedLoginAttempts     Int               @default(0)
+  lockedUntil             DateTime?
+  createdAt               DateTime
+  updatedAt               DateTime
+  sessions                Session[]
+  accounts                Account[]
+  targetTokens            AuthToken[]       @relation("TokenTarget")
+  createdTokens           AuthToken[]       @relation("TokenCreator")
+  auditEvents             AuditLog[]        @relation("AuditSubject")
+  actedAuditEvents        AuditLog[]        @relation("AuditActor")
+  employeeProfile         Employee?
+  createdDepartments      Department[]      @relation("DepartmentCreator")
+  createdPositions        Position[]        @relation("PositionCreator")
+  createdSalaryStructures SalaryStructure[] @relation("SalaryStructureCreator")
+  createdPayrollRuns      PayrollRun[]      @relation("PayrollRunCreator")
+  finalizedPayrollRuns    PayrollRun[]      @relation("PayrollRunFinalizer")
+  createdReversals        PayrollReversal[] @relation("PayrollReversalCreator")
 }
 
 model Session {
@@ -208,6 +228,8 @@ model Employee {
   manager           Employee?          @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   directReports     Employee[]         @relation("EmployeeManager")
   attendanceRecords AttendanceRecord[]
+  salaryStructures  SalaryStructure[]
+  payslips          Payslip[]
 
   @@index([departmentId])
   @@index([positionId])
@@ -230,4 +252,81 @@ model AttendanceRecord {
   @@unique([employeeId, date])
   @@index([date])
   @@index([employeeId, date])
+}
+
+model SalaryStructure {
+  id                   String    @id @default(uuid()) @db.Uuid
+  employeeId           String    @db.Uuid
+  baseSalaryMinorUnits Int
+  currency             String    @db.VarChar(3)
+  effectiveFrom        DateTime  @db.Date
+  effectiveTo          DateTime? @db.Date
+  createdById          String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  employee             Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  createdBy            User?     @relation("SalaryStructureCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, effectiveFrom])
+  @@index([effectiveTo])
+}
+
+model PayrollRun {
+  id            String           @id @default(uuid()) @db.Uuid
+  month         DateTime         @unique @db.Date
+  status        PayrollRunStatus @default(DRAFT)
+  createdById   String
+  finalizedById String?
+  finalizedAt   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  createdBy     User             @relation("PayrollRunCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  finalizedBy   User?            @relation("PayrollRunFinalizer", fields: [finalizedById], references: [id], onDelete: Restrict)
+  payslips      Payslip[]
+
+  @@index([status])
+}
+
+model Payslip {
+  id                        String            @id @default(uuid()) @db.Uuid
+  payrollRunId              String            @db.Uuid
+  employeeId                String            @db.Uuid
+  currency                  String            @db.VarChar(3)
+  grossMinorUnits           Int
+  totalDeductionsMinorUnits Int
+  netMinorUnits             Int
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+  payrollRun                PayrollRun        @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  employee                  Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  items                     PayslipItem[]
+  reversals                 PayrollReversal[]
+
+  @@unique([payrollRunId, employeeId])
+  @@index([employeeId, createdAt])
+}
+
+model PayslipItem {
+  id               String          @id @default(uuid()) @db.Uuid
+  payslipId        String          @db.Uuid
+  kind             PayslipItemKind
+  label            String
+  amountMinorUnits Int
+  createdAt        DateTime        @default(now())
+  payslip          Payslip         @relation(fields: [payslipId], references: [id], onDelete: Restrict)
+
+  @@index([payslipId, kind])
+}
+
+model PayrollReversal {
+  id               String   @id @default(uuid()) @db.Uuid
+  payslipId        String   @db.Uuid
+  amountMinorUnits Int
+  reason           String
+  createdById      String
+  createdAt        DateTime @default(now())
+  payslip          Payslip  @relation(fields: [payslipId], references: [id], onDelete: Restrict)
+  createdBy        User     @relation("PayrollReversalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([payslipId, createdAt])
 }
