@@ -92,6 +92,9 @@ export const routePermissions: readonly RoutePermission[] = [
   { prefix: "/payroll", permission: "payroll:view-own" },
   { prefix: "/account", permission: "account:password-change" },
   { prefix: "/dashboard", permission: "dashboard:view" },
+  { prefix: "/admin", permission: "dashboard:view" },
+  { prefix: "/manager", permission: "dashboard:view" },
+  { prefix: "/employee", permission: "dashboard:view" },
   { prefix: "/", permission: "dashboard:view" },
 ];
 

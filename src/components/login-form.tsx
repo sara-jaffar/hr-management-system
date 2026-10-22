@@ -14,7 +14,7 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-export function LoginForm() {
+export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const {
@@ -28,7 +28,7 @@ export function LoginForm() {
   const onSubmit = async (values: LoginValues) => {
     setServerError(null);
 
-    const result = await signIn(values);
+    const result = await signIn({ ...values, callbackUrl });
 
     if (!result.success) {
       setServerError(result.message);

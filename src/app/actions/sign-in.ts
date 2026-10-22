@@ -7,10 +7,12 @@ import { auth } from "@/lib/auth";
 import { isUserRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { landingPathForRole } from "@/lib/role-routes";
+import { safeRelativePath } from "@/lib/safe-redirect";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(320),
   password: z.string().min(1).max(128),
+  callbackUrl: z.unknown().optional(),
 });
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -74,6 +76,8 @@ export async function signIn(input: unknown): Promise<LoginResult> {
     return { success: false, message: GENERIC_LOGIN_ERROR };
   }
 
+  const callbackUrl = safeRelativePath(parsed.data.callbackUrl);
+
   try {
     await auth.api.signInEmail({
       body: {
@@ -98,7 +102,7 @@ export async function signIn(input: unknown): Promise<LoginResult> {
       });
     }
 
-    return { success: true, redirectPath: landingPathForRole(user.role) };
+    return { success: true, redirectPath: callbackUrl ?? landingPathForRole(user.role) };
   } catch {
     if (user) {
       const failedLoginAttempts = user.failedLoginAttempts + 1;

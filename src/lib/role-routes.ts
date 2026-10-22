@@ -10,3 +10,9 @@ export const roleLandingPath: Record<UserRole, string> = {
 export function landingPathForRole(role: UserRole): string {
   return roleLandingPath[role];
 }
+
+export const dashboardRoles: Record<string, readonly UserRole[]> = {
+  "/admin": ["SUPER_ADMIN", "HR_ADMIN"],
+  "/manager": ["MANAGER"],
+  "/employee": ["EMPLOYEE"],
+};
