@@ -30,6 +30,8 @@ export const payrollRunSchema = z.object({
 });
 
 export const payrollMonthSchema = z.object({ month: dateString });
+export const payrollRunIdSchema = z.object({ runId: z.string().uuid() });
+export const salaryStructureListSchema = z.object({ employeeId: z.string().uuid().optional() });
 
 export const payrollReversalSchema = z.object({
   payslipId: z.string().uuid(),
