@@ -16,7 +16,12 @@ export function LogoutButton() {
   };
 
   return (
-    <button disabled={isPending} onClick={handleLogout} type="button">
+    <button
+      aria-label="Sign out of your account"
+      disabled={isPending}
+      onClick={handleLogout}
+      type="button"
+    >
       {isPending ? "Signing out..." : "Sign out"}
     </button>
   );

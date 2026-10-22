@@ -97,7 +97,9 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           </span>
           <ChevronDown size={16} />
         </div>
-        <LogoutButton />
+        <div className="account-logout">
+          <LogoutButton />
+        </div>
       </div>
     </aside>
   );
