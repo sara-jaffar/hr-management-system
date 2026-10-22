@@ -649,6 +649,85 @@ button {
   padding: 34px 40px 20px;
 }
 
+.admin-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 14px 16px;
+  border: 1px solid #e4ddff;
+  border-radius: 12px;
+  color: #625c7b;
+  background: linear-gradient(135deg, #faf9ff, #fff);
+  font-size: 12px;
+}
+
+.admin-rules strong {
+  color: #4d3b9d;
+}
+
+.admin-rules span {
+  padding-left: 10px;
+  border-left: 1px solid #ddd6f6;
+}
+
+.admin-row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-row-action {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.table-action-link {
+  padding: 0;
+  border: 0;
+  color: #6445d1;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.table-action-link.danger {
+  color: #b42318;
+}
+
+.table-action-link:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.admin-muted-action,
+.admin-inline-error {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.admin-inline-error {
+  color: #b42318;
+}
+
+.narrow-content {
+  max-width: 780px;
+}
+
+.admin-edit-panel {
+  padding: 24px;
+}
+
 .page-heading {
   display: flex;
   align-items: flex-end;
