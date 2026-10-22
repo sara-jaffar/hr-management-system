@@ -230,6 +230,9 @@ export async function deactivateEmployee(input: unknown) {
   const parsed = employeeIdSchema.safeParse(input);
   if (!parsed.success) throw new Error("Invalid employee identifier.");
   const target = await requireEmployeeTarget(parsed.data.id, actor, "employee:deactivate");
+  if (target.userId === actor.user.id) {
+    throw new Error("You cannot deactivate your own account.");
+  }
 
   await prisma.$transaction(async (transaction) => {
     await transaction.employee.update({
