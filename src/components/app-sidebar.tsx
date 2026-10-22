@@ -30,7 +30,7 @@ const navigation: readonly {
   { label: "Employees", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/#leave", permission: "leave:view", count: "4" },
-  { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-all" },
+  { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
   { label: "Recent starters", icon: UserPlus, href: "/#events", permission: "employee:view-all" },
 ];
 

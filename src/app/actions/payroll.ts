@@ -6,6 +6,7 @@ import {
   createSalaryStructure,
   finalizePayroll,
   listOwnPayslips,
+  listPayrollRuns,
   listSalaryStructures,
   reversePayslip,
   runPayroll,
@@ -43,4 +44,9 @@ export async function reversePayslipAction(input: unknown) {
 export async function listOwnPayslipsAction() {
   const session = await requirePermission("payroll:view-own");
   return listOwnPayslips(session.user.id);
+}
+
+export async function listPayrollRunsAction() {
+  const session = await requirePermission("payroll:view-all");
+  return listPayrollRuns(session.user.id);
 }

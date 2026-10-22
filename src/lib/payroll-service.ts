@@ -232,3 +232,21 @@ export async function listOwnPayslips(actorId: string) {
   });
   return payslips.map(serializePayslip);
 }
+
+export async function listPayrollRuns(actorId: string) {
+  const runs = await prisma.payrollRun.findMany({
+    include: { _count: { select: { payslips: true } } },
+    orderBy: { month: "desc" },
+  });
+  await prisma.auditLog.create({
+    data: { action: AuditAction.PAYROLL_VIEWED, success: true, actorId, metadata: { view: "payroll_runs" } },
+  });
+  return runs.map((run) => ({
+    id: run.id,
+    month: serializeDate(run.month),
+    status: run.status,
+    payslipCount: run._count.payslips,
+    createdAt: run.createdAt.toISOString(),
+    finalizedAt: run.finalizedAt?.toISOString() ?? null,
+  }));
+}
