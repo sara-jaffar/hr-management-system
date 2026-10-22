@@ -247,6 +247,13 @@ body {
   width: 100%;
 }
 
+.account-action-error {
+  margin: 7px 0 0;
+  color: #b42318;
+  font-size: 11px;
+  text-align: center;
+}
+
 .placeholder-dashboard {
   min-height: 100vh;
   display: grid;
@@ -445,6 +452,13 @@ button {
 
 .sidebar-bottom {
   margin-top: auto;
+}
+
+.sidebar {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .help-card {

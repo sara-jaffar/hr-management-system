@@ -7,23 +7,33 @@ import { changePassword, logout } from "@/app/actions/account";
 export function LogoutButton() {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleLogout = async () => {
     setIsPending(true);
-    await logout();
-    router.replace("/login");
-    router.refresh();
+    setError(null);
+    try {
+      await logout();
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setIsPending(false);
+      setError("Sign out failed. Please try again.");
+    }
   };
 
   return (
-    <button
-      aria-label="Sign out of your account"
-      disabled={isPending}
-      onClick={handleLogout}
-      type="button"
-    >
-      {isPending ? "Signing out..." : "Sign out"}
-    </button>
+    <>
+      <button
+        aria-label="Sign out of your account"
+        disabled={isPending}
+        onClick={handleLogout}
+        type="button"
+      >
+        {isPending ? "Signing out..." : "Sign out"}
+      </button>
+      {error ? <p className="account-action-error" role="alert">{error}</p> : null}
+    </>
   );
 }
 
