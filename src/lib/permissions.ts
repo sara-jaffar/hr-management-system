@@ -74,6 +74,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "account:password-change",
     "attendance:view-own",
     "attendance:clock-own",
+    "payroll:view-own",
     "leave:view",
   ],
 };

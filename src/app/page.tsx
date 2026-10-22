@@ -15,16 +15,12 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { useAttendance } from "@/hooks/use-attendance";
 import { useEmployees } from "@/hooks/use-employees";
 import { useLocalDate } from "@/hooks/use-local-date";
-import { usePayroll } from "@/hooks/use-payroll";
-import { formatMoney } from "@/lib/payroll";
 
 export default function Home() {
   const [query, setQuery] = useState("");
   const today = useLocalDate();
   const { employees, error } = useEmployees();
   const { records: attendanceRecords } = useAttendance();
-  const { records: payrollRecords } = usePayroll();
-  const currentPeriod = today.slice(0, 7);
   const filteredEmployees = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return employees;
@@ -41,9 +37,6 @@ export default function Home() {
   const presentCount = todaysAttendance.filter((record) => record.status === "Present" || record.status === "Late").length;
   const employeesOnLeave = todaysAttendance.filter((record) => record.status === "On leave").length;
   const attendanceRate = attendanceHeadcount ? Math.round((presentCount / attendanceHeadcount) * 100) : 0;
-  const payrollTotal = payrollRecords
-    .filter((record) => record.period === currentPeriod)
-    .reduce((sum, record) => sum + record.basePayCents + record.bonusCents - record.deductionsCents, 0);
   const recentStarters = [...employees]
     .filter((employee) => employee.startDate)
     .sort((first, second) => second.startDate.localeCompare(first.startDate))
@@ -132,9 +125,9 @@ export default function Home() {
                 <span className="stat-label">Payroll this month</span>
                 <span className="stat-icon blue"><Wallet size={18} /></span>
               </div>
-              <strong className="stat-value">{formatMoney(payrollTotal)}</strong>
+              <strong className="stat-value">View</strong>
               <div className="stat-foot">
-                <span>Current month demo register</span>
+                <span>Database-backed payroll</span>
               </div>
             </Link>
           </section>
