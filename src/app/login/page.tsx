@@ -4,6 +4,8 @@ export const metadata = {
   title: "Sign in | Peoplewise",
 };
 
+export const instant = false;
+
 type LoginPageProps = {
   searchParams: Promise<{ callbackUrl?: string }>;
 };
