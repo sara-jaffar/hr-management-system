@@ -46,6 +46,9 @@ export async function createInvite(input: unknown): Promise<InviteResult> {
   }
 
   const requestedRole = parsed.data.role;
+  if (actor.user.role === "HR_ADMIN" && requestedRole === "HR_ADMIN") {
+    throw new Error("HR administrators can invite managers and employees only.");
+  }
 
   const email = parsed.data.email.toLowerCase();
   const existingUser = await prisma.user.findUnique({

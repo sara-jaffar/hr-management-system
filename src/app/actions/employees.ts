@@ -122,8 +122,26 @@ export async function listEmployees(input: unknown) {
     }),
   ]);
 
+  const today = new Date();
+  const onLeave = new Set(
+    (
+      await prisma.leaveRequest.findMany({
+        where: {
+          status: "APPROVED",
+          startDate: { lte: today },
+          endDate: { gte: today },
+          employeeId: { in: employees.map((employee) => employee.id) },
+        },
+        select: { employeeId: true },
+      })
+    ).map((request) => request.employeeId),
+  );
+
   return {
-    employees: employees.map(serializeEmployee),
+    employees: employees.map((employee) => ({
+      ...serializeEmployee(employee),
+      status: onLeave.has(employee.id) ? EmployeeStatus.ON_LEAVE : employee.status === EmployeeStatus.ON_LEAVE ? EmployeeStatus.ACTIVE : employee.status,
+    })),
     total,
     page,
     pageSize,
@@ -155,7 +173,7 @@ export async function createEmployee(input: unknown) {
     prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
     parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null }, select: { id: true } })
+      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
       : Promise.resolve(null),
   ]);
 
@@ -197,7 +215,7 @@ export async function updateEmployee(input: unknown) {
     prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
     parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null }, select: { id: true } })
+      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
       : Promise.resolve(null),
   ]);
   if (!department || !position || position.departmentId !== department.id || (parsed.data.managerId && !manager)) {
@@ -238,6 +256,19 @@ export async function deactivateEmployee(input: unknown) {
     await transaction.employee.update({
       where: { id: target.id },
       data: { status: EmployeeStatus.TERMINATED, deletedAt: new Date() },
+    });
+    await transaction.leaveRequest.updateMany({
+      where: { employeeId: target.id, status: "PENDING" },
+      data: { status: "CANCELLED", cancelledAt: new Date() },
+    });
+    await transaction.auditLog.create({
+      data: {
+        action: AuditAction.LEAVE_CANCELLED,
+        success: true,
+        actorId: actor.user.id,
+        subjectId: target.userId,
+        metadata: { reason: "employee_deactivated" },
+      },
     });
     await transaction.auditLog.create({
       data: { action: AuditAction.EMPLOYEE_DEACTIVATED, success: true, actorId: actor.user.id, subjectId: target.userId },

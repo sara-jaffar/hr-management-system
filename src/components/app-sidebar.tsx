@@ -9,15 +9,16 @@ import {
   Clock3,
   LayoutDashboard,
   Users,
-  UserPlus,
   Wallet,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
 import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
+import { getLeaveInboxCount } from "@/app/actions/leave";
+import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees" | "attendance" | "payroll";
+  activePage: "overview" | "employees" | "attendance" | "leave" | "payroll";
 };
 
 const navigation: readonly {
@@ -29,20 +30,36 @@ const navigation: readonly {
   count?: string;
 }[] = [
   { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
-  { label: "Employees", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
+  { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
-  { label: "Leave", icon: CalendarDays, href: "/#leave", permission: "leave:view", count: "4" },
+  { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
-  { label: "Recent starters", icon: UserPlus, href: "/#events", permission: "employee:view-all" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
+  const [leaveCount, setLeaveCount] = useState(0);
   const { data: session } = authClient.useSession();
   const roleValue =
     session?.user && "role" in session.user ? session.user.role : null;
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
+  useEffect(() => {
+    let active = true;
+    void getLeaveInboxCount().then((result) => {
+      if (active && result.ok) setLeaveCount(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [role]);
   const visibleNavigation = role
-    ? navigation.filter(({ permission }) => hasPermission(role, permission))
+    ? navigation
+        .filter(({ permission }) => hasPermission(role, permission))
+        .filter(({ label }) => label !== "Overview" || role === "HR_ADMIN")
+        .map((item) =>
+          item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
+            ? { ...item, href: "/admin/people", page: "employees" as const }
+            : item,
+        )
     : [];
 
   return (
@@ -55,17 +72,17 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
       </Link>
 
       <div className="workspace-switcher">
-        <span className="workspace-avatar">A</span>
+        <span className="workspace-avatar">P</span>
         <span className="workspace-copy">
-          <strong>Acme Inc.</strong>
-          <small>Workspace</small>
+          <strong>Peoplewise</strong>
+          <small>{role?.replace("_", " ") ?? "Workspace"}</small>
         </span>
         <ChevronDown size={16} />
       </div>
 
       <nav className="side-nav" aria-label="Main navigation">
         <p className="nav-label">WORKSPACE</p>
-        {visibleNavigation.map(({ label, icon: Icon, href, page, count }) => (
+        {visibleNavigation.map(({ label, icon: Icon, href, page }) => (
           <Link
             aria-label={label}
             aria-current={page === activePage ? "page" : undefined}
@@ -76,7 +93,7 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           >
             <Icon size={18} strokeWidth={1.8} />
             <span>{label}</span>
-            {count && <span className="nav-count">{count}</span>}
+            {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
           </Link>
         ))}
 
@@ -90,10 +107,10 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           <a href="mailto:support@peoplewise.example">Get support <ArrowRight size={14} /></a>
         </div>
         <div className="profile-button">
-          <span className="profile-avatar">SC</span>
+          <span className="profile-avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "PW"}</span>
           <span className="profile-copy">
-            <strong>Sarah Chen</strong>
-            <small>HR Administrator</small>
+            <strong>{session?.user.name ?? "Workspace user"}</strong>
+            <small>{role?.replace("_", " ") ?? "Account"}</small>
           </span>
           <ChevronDown size={16} />
         </div>

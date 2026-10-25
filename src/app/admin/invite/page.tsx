@@ -1,10 +1,11 @@
 import { InviteUserForm } from "@/components/invite-user-form";
-import { requirePermission } from "@/lib/auth-authorization";
+import { requirePermission, requireSession } from "@/lib/auth-authorization";
 
 export const instant = false;
 
 export default async function InviteUserPage() {
   await requirePermission("admin:invite");
+  const session = await requireSession();
 
   return (
     <main className="auth-page">
@@ -14,7 +15,7 @@ export default async function InviteUserPage() {
         <p className="admin-description">
           Create an account without sending email. You will receive a one-time setup link.
         </p>
-        <InviteUserForm />
+        <InviteUserForm canInviteHr={session.user.role === "SUPER_ADMIN"} />
       </section>
     </main>
   );
