@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { CURRENCY_DECIMALS } from "@/lib/payroll-calculation";
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.");
 
-export const currencySchema = z.enum(Object.keys(CURRENCY_DECIMALS) as [keyof typeof CURRENCY_DECIMALS, ...(keyof typeof CURRENCY_DECIMALS)[]]);
+export const currencySchema = z.literal("BHD");
 
 export const payrollLineSchema = z.object({
   label: z.string().trim().min(1).max(100),

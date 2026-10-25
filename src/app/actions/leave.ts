@@ -27,6 +27,10 @@ function finalStatus(managerApproval: LeaveApprovalStatus, hrApproval: LeaveAppr
   return LeaveRequestStatus.PENDING;
 }
 
+function leaveDays(startDate: Date, endDate: Date): number {
+  return Math.floor((endDate.getTime() - startDate.getTime()) / 86_400_000) + 1;
+}
+
 async function currentEmployee(userId: string) {
   const employee = await prisma.employee.findUnique({
     where: { userId },
@@ -45,7 +49,22 @@ export async function createLeaveRequest(input: unknown) {
   if (!parsed.success || parsed.data.endDate < parsed.data.startDate) {
     throw new Error("Enter a valid leave date range and reason.");
   }
+  if (parsed.data.startDate.slice(0, 4) !== parsed.data.endDate.slice(0, 4)) {
+    throw new Error("Leave requests must stay within one calendar year.");
+  }
   const employee = await currentEmployee(session.user.id);
+  const year = Number(parsed.data.startDate.slice(0, 4));
+  const yearStart = new Date(`${year}-01-01T00:00:00.000Z`);
+  const nextYear = new Date(`${year + 1}-01-01T00:00:00.000Z`);
+  const existing = await prisma.leaveRequest.findMany({
+    where: { employeeId: employee.id, startDate: { gte: yearStart, lt: nextYear }, status: { not: LeaveRequestStatus.REJECTED } },
+    select: { startDate: true, endDate: true },
+  });
+  const usedDays = existing.reduce((total, request) => total + leaveDays(request.startDate, request.endDate), 0);
+  const requestedDays = leaveDays(new Date(`${parsed.data.startDate}T00:00:00.000Z`), new Date(`${parsed.data.endDate}T00:00:00.000Z`));
+  if (usedDays + requestedDays > 30) {
+    throw new Error(`You have ${Math.max(0, 30 - usedDays)} leave days remaining this year.`);
+  }
   const managerRequest = session.user.role === "MANAGER";
   const leave = await prisma.leaveRequest.create({
     data: {
@@ -89,7 +108,9 @@ export async function listLeaveRequests() {
     managerApproval: request.managerApproval,
     hrApproval: request.hrApproval,
     canApproveManager: session.user.role === "MANAGER" && request.employee.managerId === employee?.id && request.managerApproval === "PENDING",
-    canApproveHr: (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN") && request.hrApproval === "PENDING",
+    canApproveHr: (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN") && request.hrApproval === "PENDING" && (request.employee.user.role === "MANAGER" || request.managerApproval === "APPROVED"),
+    managerLabel: request.employee.user.role === "MANAGER" ? "Not required" : request.managerApproval === "APPROVED" ? "Approved" : request.managerApproval === "REJECTED" ? "Rejected" : "Waiting for manager",
+    hrLabel: request.hrApproval === "APPROVED" ? "Approved" : request.hrApproval === "REJECTED" ? "Rejected" : "Waiting for HR",
   }));
 }
 
@@ -118,6 +139,9 @@ export async function decideLeaveRequest(input: unknown) {
     updates.managerApprovedById = session.user.id;
   } else if (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN") {
     if (request.hrApproval !== "PENDING") throw new Error("This HR decision has already been recorded.");
+    if (request.employee.user.role !== "MANAGER" && request.managerApproval !== LeaveApprovalStatus.APPROVED) {
+      throw new Error("The manager must approve this employee request first.");
+    }
     updates.hrApproval = parsed.data.decision as LeaveApprovalStatus;
     updates.hrApprovedById = session.user.id;
   } else {

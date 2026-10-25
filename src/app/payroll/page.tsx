@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
 import { requireSession } from "@/lib/auth-authorization";
 import { formatMinorUnits, type CurrencyCode } from "@/lib/payroll-calculation";
-import { listOwnPayslipsAction, listPayrollRunsAction } from "@/app/actions/payroll";
+import { listOwnPayslipsAction, listPayrollRunsAction, listSalaryStructuresAction } from "@/app/actions/payroll";
 
 export const instant = false;
 
@@ -18,6 +18,7 @@ export default async function PayrollPage() {
   const isEmployee = session.user.role === "EMPLOYEE";
   const payslips = isEmployee ? await listOwnPayslipsAction() : null;
   const runs = isEmployee ? null : await listPayrollRunsAction();
+  const salaries = isEmployee ? null : await listSalaryStructuresAction();
 
   return (
     <div className="app-shell">
@@ -56,6 +57,7 @@ export default async function PayrollPage() {
             </table>
           </section>
         ) : (
+          <>
           <section className="table-card" aria-label="Payroll runs">
             <table className="workflow-table">
               <thead>
@@ -73,6 +75,14 @@ export default async function PayrollPage() {
               </tbody>
             </table>
           </section>
+          <section className="table-card" aria-label="Bahrain salary structures">
+            <div className="panel-heading"><div><h2>Bahrain salary structures</h2><p>All salary values are stored and displayed in BHD with three decimal places.</p></div></div>
+            <table className="workflow-table">
+              <thead><tr><th>Employee</th><th>Effective from</th><th>Base salary</th><th>Currency</th></tr></thead>
+              <tbody>{salaries?.length ? salaries.map((salary) => <tr key={salary.id}><td>{salary.employee.user.name}</td><td>{salary.effectiveFrom}</td><td>{formatAmount(salary.baseSalaryMinorUnits, salary.currency)}</td><td>{salary.currency}</td></tr>) : <tr><td className="empty-state" colSpan={4}>No salary structures are available.</td></tr>}</tbody>
+            </table>
+          </section>
+          </>
         )}
       </main>
     </div>

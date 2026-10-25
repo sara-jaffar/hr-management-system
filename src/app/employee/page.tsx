@@ -17,6 +17,8 @@ export default async function EmployeePage() {
       id: true,
       status: true,
       startDate: true,
+      phone: true,
+      user: { select: { email: true } },
       department: { select: { name: true } },
       position: { select: { title: true } },
     },
@@ -34,11 +36,12 @@ export default async function EmployeePage() {
       <section className="main-area">
         <header className="topbar"><div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>Employee</strong></div></header>
         <div className="page-content">
-          <div className="page-heading"><div><p className="eyebrow">MY WORKSPACE</p><h1>Hello, {session.user.name}</h1><p className="page-subtitle">Your profile and today&apos;s attendance.</p></div></div>
+          <div className="page-heading"><div><p className="eyebrow">MY PROFILE</p><h1>{session.user.name}</h1><p className="page-subtitle">Your employee profile, attendance, leave allowance, and payslips.</p></div></div>
           <section className="stats-grid" aria-label="My work summary">
-            <article className="stat-card"><span className="stat-label">Profile</span><strong className="stat-value">{employee.position.title}</strong><div className="stat-foot"><span>{employee.department.name} · {employee.status}</span></div></article>
+            <article className="stat-card"><span className="stat-label">Position</span><strong className="stat-value">{employee.position.title}</strong><div className="stat-foot"><span>{employee.department.name} · {employee.status}</span></div></article>
             <article className="stat-card"><span className="stat-label">Today&apos;s attendance</span><strong className="stat-value">{attendance?.status ?? "Not recorded"}</strong><div className="stat-foot"><span>{attendance?.clockIn ? `Clocked in at ${attendance.clockIn.toISOString().slice(11, 16)} UTC` : "No clock-in recorded"}</span></div></article>
           </section>
+          <section className="panel profile-details"><h2>Employee information</h2><dl><div><dt>Work email</dt><dd>{employee.user.email}</dd></div><div><dt>Phone</dt><dd>{employee.phone ?? "Not provided"}</dd></div><div><dt>Start date</dt><dd>{employee.startDate.toISOString().slice(0, 10)}</dd></div><div><dt>Leave allowance</dt><dd>30 days per calendar year</dd></div></dl></section>
         </div>
       </section>
     </main>

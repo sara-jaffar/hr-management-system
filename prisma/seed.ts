@@ -33,7 +33,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "System Administrator",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2022-01-10T00:00:00.000Z"),
-    phone: "+1 555 010 3001",
+    phone: "+973 3600 1001",
   },
   {
     userId: "seed-role-hr",
@@ -44,7 +44,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "HR Administrator",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2022-02-14T00:00:00.000Z"),
-    phone: "+1 555 010 3002",
+    phone: "+973 3600 1002",
   },
   {
     userId: "seed-role-manager",
@@ -55,7 +55,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "Engineering Manager",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2022-08-01T00:00:00.000Z"),
-    phone: "+1 555 010 3003",
+    phone: "+973 3600 1003",
   },
   {
     userId: "seed-role-manager-2",
@@ -66,7 +66,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "Customer Success Manager",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2022-09-12T00:00:00.000Z"),
-    phone: "+1 555 010 3006",
+    phone: "+973 3600 1006",
   },
   {
     userId: "seed-role-employee-1",
@@ -77,7 +77,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "Frontend Developer",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2023-01-16T00:00:00.000Z"),
-    phone: "+1 555 010 3004",
+    phone: "+973 3600 1004",
     managerUserId: "seed-role-manager",
   },
   {
@@ -89,7 +89,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "QA Specialist",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2023-04-03T00:00:00.000Z"),
-    phone: "+1 555 010 3005",
+    phone: "+973 3600 1005",
     managerUserId: "seed-role-manager",
   },
   {
@@ -101,7 +101,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "Customer Success Specialist",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2023-05-22T00:00:00.000Z"),
-    phone: "+1 555 010 3007",
+    phone: "+973 3600 1007",
     managerUserId: "seed-role-manager-2",
   },
   {
@@ -113,7 +113,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "Onboarding Specialist",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2023-07-10T00:00:00.000Z"),
-    phone: "+1 555 010 3008",
+    phone: "+973 3600 1008",
     managerUserId: "seed-role-manager-2",
   },
   {
@@ -125,7 +125,7 @@ const seedAccounts: readonly SeedAccount[] = [
     position: "Backend Developer",
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2024-02-05T00:00:00.000Z"),
-    phone: "+1 555 010 3009",
+    phone: "+973 3600 1009",
     managerUserId: "seed-role-manager",
   },
 ];
@@ -261,6 +261,26 @@ async function main(): Promise<void> {
         },
       });
       employeeIds.set(account.userId, employee.id);
+    }
+
+    const salariesInBhd: Record<string, { id: string; amount: number }> = {
+      "seed-role-superadmin": { id: "00000000-0000-4000-8000-000000000101", amount: 3200000 },
+      "seed-role-hr": { id: "00000000-0000-4000-8000-000000000102", amount: 2200000 },
+      "seed-role-manager": { id: "00000000-0000-4000-8000-000000000103", amount: 2800000 },
+      "seed-role-manager-2": { id: "00000000-0000-4000-8000-000000000104", amount: 2600000 },
+      "seed-role-employee-1": { id: "00000000-0000-4000-8000-000000000105", amount: 1400000 },
+      "seed-role-employee-2": { id: "00000000-0000-4000-8000-000000000106", amount: 1300000 },
+      "seed-role-employee-3": { id: "00000000-0000-4000-8000-000000000107", amount: 1250000 },
+      "seed-role-employee-4": { id: "00000000-0000-4000-8000-000000000108", amount: 1200000 },
+      "seed-role-employee-5": { id: "00000000-0000-4000-8000-000000000109", amount: 1500000 },
+    };
+    for (const [userId, employeeId] of employeeIds) {
+      const salary = salariesInBhd[userId] ?? { id: randomUUID(), amount: 1000000 };
+      await transaction.salaryStructure.upsert({
+        where: { id: salary.id },
+        update: { baseSalaryMinorUnits: salary.amount, currency: "BHD", effectiveFrom: new Date("2026-01-01T00:00:00.000Z"), effectiveTo: null, createdById: "seed-role-hr" },
+        create: { id: salary.id, employeeId, baseSalaryMinorUnits: salary.amount, currency: "BHD", effectiveFrom: new Date("2026-01-01T00:00:00.000Z"), createdById: "seed-role-hr" },
+      });
     }
 
     for (const account of seedAccounts) {

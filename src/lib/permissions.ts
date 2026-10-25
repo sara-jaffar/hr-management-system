@@ -7,6 +7,7 @@ export function isUserRole(value: string): value is UserRole {
 
 export const PERMISSIONS = [
   "dashboard:view",
+  "workspace:view",
   "account:password-change",
   "employee:view-all",
   "employee:view-own",
@@ -33,7 +34,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
   SUPER_ADMIN: [
-    "dashboard:view",
+    "workspace:view",
     "account:password-change",
     "employee:view-all",
     "employee:create",
@@ -44,6 +45,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
   ],
   HR_ADMIN: [
     "dashboard:view",
+    "workspace:view",
     "account:password-change",
     "employee:view-all",
     "employee:view-own",
@@ -67,7 +69,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "admin:reset-password",
   ],
   MANAGER: [
-    "dashboard:view",
+    "workspace:view",
     "account:password-change",
     "employee:view-all",
     "employee:view-own",
@@ -82,7 +84,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "leave:approve",
   ],
   EMPLOYEE: [
-    "dashboard:view",
+    "workspace:view",
     "account:password-change",
     "attendance:view-own",
     "attendance:clock-own",
@@ -106,9 +108,9 @@ export const routePermissions: readonly RoutePermission[] = [
   { prefix: "/account", permission: "account:password-change" },
   { prefix: "/leave", permission: "leave:view" },
   { prefix: "/dashboard", permission: "dashboard:view" },
-  { prefix: "/admin", permission: "dashboard:view" },
-  { prefix: "/manager", permission: "dashboard:view" },
-  { prefix: "/employee", permission: "dashboard:view" },
+  { prefix: "/admin", permission: "employee:view-all" },
+  { prefix: "/manager", permission: "employee:view-direct-reports" },
+  { prefix: "/employee", permission: "employee:view-own" },
   { prefix: "/", permission: "dashboard:view" },
 ];
 

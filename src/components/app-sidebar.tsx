@@ -42,7 +42,7 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
   const visibleNavigation = role
     ? navigation
         .filter(({ permission }) => hasPermission(role, permission))
-        .filter(({ label }) => label !== "Overview" || (role !== "SUPER_ADMIN" && role !== "HR_ADMIN"))
+        .filter(({ label }) => label !== "Overview" || role === "HR_ADMIN")
         .map((item) =>
           item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
             ? { ...item, href: "/admin/people", page: "employees" as const }

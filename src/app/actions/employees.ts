@@ -65,7 +65,7 @@ async function requireEmployeeTarget(
 
   if (!target || target.deletedAt) throw new Error("Employee was not found.");
 
-  if (actor.user.role === "HR_ADMIN" && target.user.role === Role.SUPER_ADMIN) {
+  if (actor.user.role === "HR_ADMIN" && (target.user.role === Role.SUPER_ADMIN || target.user.role === Role.MANAGER)) {
     await recordDeniedAccess(await headers(), {
       actorId: actor.user.id,
       permission,
