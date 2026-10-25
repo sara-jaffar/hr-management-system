@@ -36,7 +36,7 @@ export default async function EmployeePage() {
       <section className="main-area">
         <header className="topbar"><div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>Employee</strong></div></header>
         <div className="page-content">
-          <div className="page-heading"><div><p className="eyebrow">MY PROFILE</p><h1>{session.user.name}</h1><p className="page-subtitle">Your employee profile, attendance, leave allowance, and payslips.</p></div></div>
+          <div className="page-heading"><div><p className="eyebrow">MY PROFILE</p><h1>{session.user.name}</h1><p className="page-subtitle">Your employee profile, attendance, leave allowance, and payslips.</p></div><span className={`status-pill status-${employee.status.toLowerCase()}`}>{employee.status.replace("_", " ")}</span></div>
           <section className="stats-grid" aria-label="My work summary">
             <article className="stat-card"><span className="stat-label">Position</span><strong className="stat-value">{employee.position.title}</strong><div className="stat-foot"><span>{employee.department.name} · {employee.status}</span></div></article>
             <article className="stat-card"><span className="stat-label">Today&apos;s attendance</span><strong className="stat-value">{attendance?.status ?? "Not recorded"}</strong><div className="stat-foot"><span>{attendance?.clockIn ? `Clocked in at ${attendance.clockIn.toISOString().slice(11, 16)} UTC` : "No clock-in recorded"}</span></div></article>

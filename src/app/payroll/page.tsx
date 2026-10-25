@@ -26,7 +26,7 @@ export default async function PayrollPage() {
       <main className="page-content">
         <header className="page-header">
           <div>
-            <p className="eyebrow">Payroll</p>
+            <p className="eyebrow">Payroll <span className="coming-soon-badge">Coming soon</span></p>
             <h1>{isEmployee ? "My payslips" : "Payroll runs"}</h1>
             <p className="page-subtitle">
               {isEmployee

@@ -22,9 +22,358 @@ body {
   margin: 0;
   color: var(--ink);
   background: var(--canvas);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
+}
+
+.page-content {
+  padding-top: 42px;
+  padding-bottom: 48px;
+}
+
+.page-heading,
+.workflow-heading {
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+
+.page-heading h1,
+.workflow-heading h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -1.3px;
+  line-height: 1.1;
+}
+
+.page-subtitle {
+  max-width: 680px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.stats-grid {
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.stat-card,
+.panel,
+.table-card {
+  border-color: #e5e8e5;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(35 49 40 / 5%);
+}
+
+.stat-card {
+  min-height: 148px;
+  padding: 20px;
+}
+
+.stat-label {
+  color: #667168;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.stat-value {
+  margin-top: 18px;
+  color: #26352b;
+  font-size: 32px;
+  font-weight: 720;
+}
+
+.stat-foot {
+  margin-top: 12px;
+  color: #849087;
+  font-size: 12px;
+}
+
+.dashboard-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 24px;
+}
+
+.dashboard-summary-grid > div {
+  min-height: 180px;
+  padding: 22px;
+  border: 1px solid #e7ebe7;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fbfdfb, #f5f8f4);
+}
+
+.dashboard-summary-grid h2 {
+  margin: 0 0 8px;
+  color: #26352b;
+  font-size: 20px;
+}
+
+.dashboard-summary-grid p:not(.eyebrow) {
+  min-height: 42px;
+  color: #6c776e;
+  line-height: 1.55;
+}
+
+.dashboard-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-details {
+  padding: 26px;
+}
+
+.profile-details h2 {
+  margin: 0 0 20px;
+  color: #26352b;
+  font-size: 19px;
+}
+
+.profile-details dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+}
+
+.profile-details dl > div {
+  padding: 16px;
+  border: 1px solid #e7ebe7;
+  border-radius: 10px;
+  background: #fbfcfb;
+}
+
+.profile-details dt {
+  color: #7d887f;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.profile-details dd {
+  margin: 7px 0 0;
+  color: #2d3a31;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.leave-balance-card {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.7fr) minmax(260px, 1.3fr);
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 20px;
+  padding: 24px 26px;
+  border: 1px solid #dce9df;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f3faf5, #fbfdfb);
+  box-shadow: 0 8px 24px rgb(44 106 62 / 6%);
+}
+
+.leave-balance-card h2 {
+  margin: 0;
+  color: #235936;
+  font-size: 36px;
+  letter-spacing: -1px;
+}
+
+.leave-balance-card h2 span {
+  color: #8da396;
+  font-size: 20px;
+  font-weight: 550;
+}
+
+.leave-balance-card p:not(.eyebrow) {
+  margin: 5px 0 0;
+  color: #6a786d;
+  font-size: 13px;
+}
+
+.leave-balance-card small {
+  grid-column: 1 / -1;
+  color: #738177;
+  font-size: 11px;
+}
+
+.leave-balance-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dfece2;
+}
+
+.leave-balance-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4a9d62, #7cc58d);
+  transition: width 200ms ease;
+}
+
+.leave-request-panel {
+  margin-bottom: 20px;
+  padding: 24px;
+}
+
+.leave-form {
+  gap: 18px;
+}
+
+.leave-form-grid {
+  gap: 18px;
+}
+
+.leave-form input,
+.leave-form select,
+.leave-form textarea {
+  border-color: #dfe5df;
+  border-radius: 9px;
+  background: #fcfdfc;
+}
+
+.leave-form select {
+  width: 100%;
+  padding: 10px 11px;
+  color: #344238;
+}
+
+.leave-type-chip,
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: #4d6354;
+  background: #edf3ed;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.role-chip {
+  color: #5d4d8d;
+  background: #f0edfb;
+}
+
+.status-pill {
+  padding: 5px 9px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.status-active,
+.status-approved {
+  color: #247043;
+  background: #e4f5e8;
+}
+
+.status-invited,
+.status-pending {
+  color: #8a641d;
+  background: #fff4d8;
+}
+
+.status-disabled,
+.status-terminated,
+.status-rejected {
+  color: #a4473b;
+  background: #fde9e6;
+}
+
+.status-on_leave {
+  color: #476b9e;
+  background: #e6effc;
+}
+
+.employee-status-text {
+  display: block;
+  margin-top: 5px;
+  color: #879188;
+  font-size: 10px;
+}
+
+.coming-soon-badge {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #76591a;
+  background: #fff1c9;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .page-content {
+    padding: 28px 20px 36px;
+  }
+
+  .dashboard-summary-grid,
+  .profile-details dl {
+    grid-template-columns: 1fr;
+  }
+
+  .leave-balance-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .leave-balance-card small {
+    grid-column: auto;
+  }
+}
+
+/* Role workspaces use a calmer, denser rhythm than the legacy dashboard shell. */
+.main-area .page-content {
+  padding-top: 42px;
+  padding-bottom: 48px;
+}
+
+.main-area .page-heading,
+.main-area .workflow-heading {
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+
+.main-area .page-heading h1,
+.main-area .workflow-heading h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -1.3px;
+  line-height: 1.1;
+}
+
+.main-area .stats-grid {
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.main-area .stat-card,
+.main-area .panel,
+.main-area .table-card {
+  border-color: #e5e8e5;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(35 49 40 / 5%);
+}
+
+.main-area .stat-card {
+  min-height: 148px;
+  padding: 20px;
+}
+
+.main-area .dashboard-summary-grid {
+  padding: 24px;
+}
+
+.main-area .leave-request-panel {
+  margin-bottom: 20px;
+  padding: 24px;
 }
 
 .auth-page {

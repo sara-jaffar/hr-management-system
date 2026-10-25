@@ -2,13 +2,14 @@
 
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { LeaveApprovalStatus, LeaveRequestStatus } from "@/generated/prisma/enums";
+import { LeaveApprovalStatus, LeaveRequestStatus, LeaveType } from "@/generated/prisma/enums";
 import { requireSession } from "@/lib/auth-authorization";
 import { prisma } from "@/lib/prisma";
 
 const createLeaveSchema = z.object({
   startDate: z.string().date(),
   endDate: z.string().date(),
+  leaveType: z.enum(["ANNUAL", "SICK", "PERSONAL", "UNPAID"]),
   reason: z.string().trim().min(3).max(500),
 });
 
@@ -72,6 +73,7 @@ export async function createLeaveRequest(input: unknown) {
       employeeId: employee.id,
       startDate: new Date(`${parsed.data.startDate}T00:00:00.000Z`),
       endDate: new Date(`${parsed.data.endDate}T00:00:00.000Z`),
+      leaveType: parsed.data.leaveType as LeaveType,
       reason: parsed.data.reason,
       managerApproval: managerRequest ? LeaveApprovalStatus.APPROVED : LeaveApprovalStatus.PENDING,
     },
@@ -97,13 +99,30 @@ export async function listLeaveRequests() {
     include: { employee: { include: { user: { select: { name: true, role: true } } } } },
     orderBy: { createdAt: "desc" },
   });
-  return requests.map((request) => ({
+  const balanceEmployeeId = employee?.id ?? (session.user.role === "HR_ADMIN" ? null : undefined);
+  const annualRequests = balanceEmployeeId
+    ? await prisma.leaveRequest.findMany({
+        where: {
+          employeeId: balanceEmployeeId,
+          leaveType: { not: LeaveType.SICK },
+          startDate: { gte: new Date(`${new Date().getUTCFullYear()}-01-01T00:00:00.000Z`) },
+          endDate: { lt: new Date(`${new Date().getUTCFullYear() + 1}-01-01T00:00:00.000Z`) },
+          status: { not: LeaveRequestStatus.REJECTED },
+        },
+        select: { startDate: true, endDate: true },
+      })
+    : [];
+  const annualUsedDays = annualRequests.reduce((total, request) => total + leaveDays(request.startDate, request.endDate), 0);
+  return {
+    annualLeaveRemaining: Math.max(0, 30 - annualUsedDays),
+    requests: requests.map((request) => ({
     id: request.id,
     employeeName: request.employee.user.name,
     employeeRole: request.employee.user.role,
     startDate: request.startDate.toISOString().slice(0, 10),
     endDate: request.endDate.toISOString().slice(0, 10),
     reason: request.reason,
+    leaveType: request.leaveType,
     status: request.status,
     managerApproval: request.managerApproval,
     hrApproval: request.hrApproval,
@@ -111,7 +130,9 @@ export async function listLeaveRequests() {
     canApproveHr: (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN") && request.hrApproval === "PENDING" && (request.employee.user.role === "MANAGER" || request.managerApproval === "APPROVED"),
     managerLabel: request.employee.user.role === "MANAGER" ? "Not required" : request.managerApproval === "APPROVED" ? "Approved" : request.managerApproval === "REJECTED" ? "Rejected" : "Waiting for manager",
     hrLabel: request.hrApproval === "APPROVED" ? "Approved" : request.hrApproval === "REJECTED" ? "Rejected" : "Waiting for HR",
-  }));
+    leaveTypeLabel: request.leaveType === "ANNUAL" ? "Annual leave" : request.leaveType === "SICK" ? "Sick leave" : request.leaveType === "PERSONAL" ? "Personal leave" : "Unpaid leave",
+    })),
+  };
 }
 
 export async function decideLeaveRequest(input: unknown) {
@@ -120,7 +141,7 @@ export async function decideLeaveRequest(input: unknown) {
   if (!parsed.success) throw new Error("Invalid leave decision.");
   const request = await prisma.leaveRequest.findUnique({
     where: { id: parsed.data.id },
-    include: { employee: { select: { managerId: true, user: { select: { role: true } } } } },
+    include: { employee: { select: { id: true, managerId: true, user: { select: { role: true } } } } },
   });
   if (!request) throw new Error("Leave request was not found.");
 
@@ -150,9 +171,18 @@ export async function decideLeaveRequest(input: unknown) {
 
   const managerApproval = updates.managerApproval ?? request.managerApproval;
   const hrApproval = updates.hrApproval ?? request.hrApproval;
-  await prisma.leaveRequest.update({
-    where: { id: request.id },
-    data: { ...updates, status: finalStatus(managerApproval, hrApproval) },
+  const status = finalStatus(managerApproval, hrApproval);
+  await prisma.$transaction(async (transaction) => {
+    await transaction.leaveRequest.update({
+      where: { id: request.id },
+      data: { ...updates, status },
+    });
+    if (status === LeaveRequestStatus.APPROVED) {
+      await transaction.employee.update({
+        where: { id: request.employeeId },
+        data: { status: "ON_LEAVE" },
+      });
+    }
   });
   return { success: true as const };
 }

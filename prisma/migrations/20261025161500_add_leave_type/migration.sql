@@ -1,0 +1,2 @@
+CREATE TYPE "LeaveType" AS ENUM ('ANNUAL', 'SICK', 'PERSONAL', 'UNPAID');
+ALTER TABLE "LeaveRequest" ADD COLUMN "leaveType" "LeaveType" NOT NULL DEFAULT 'ANNUAL';

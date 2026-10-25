@@ -16,6 +16,7 @@ export function LeaveRequestForm() {
       await createLeaveRequest({
         startDate: formData.get("startDate"),
         endDate: formData.get("endDate"),
+        leaveType: formData.get("leaveType"),
         reason: formData.get("reason"),
       });
       setSuccess(true);
@@ -33,6 +34,7 @@ export function LeaveRequestForm() {
         <label className="form-field"><span>From</span><input name="startDate" required type="date" /></label>
         <label className="form-field"><span>To</span><input name="endDate" required type="date" /></label>
       </div>
+      <label className="form-field"><span>Leave type</span><select defaultValue="ANNUAL" name="leaveType"><option value="ANNUAL">Annual leave · counts toward 30 days</option><option value="SICK">Sick leave · separate allowance</option><option value="PERSONAL">Personal leave · counts toward 30 days</option><option value="UNPAID">Unpaid leave · counts toward 30 days</option></select></label>
       <label className="form-field"><span>Reason</span><textarea name="reason" maxLength={500} required rows={3} /></label>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {success ? <p className="auth-success" role="status">Request submitted for approval.</p> : null}
