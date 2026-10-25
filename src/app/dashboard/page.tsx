@@ -12,12 +12,13 @@ export default async function DashboardPage() {
   }
 
   const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-  const [activeUsers, attendanceCount, latestPayroll, salaryCount, pendingLeave] = await prisma.$transaction([
+  const [activeUsers, attendanceCount, latestPayroll, salaryCount, pendingLeave, onLeaveToday] = await prisma.$transaction([
     prisma.user.count({ where: { status: "ACTIVE" } }),
     prisma.attendanceRecord.count({ where: { date: today } }),
     prisma.payrollRun.findFirst({ orderBy: { month: "desc" }, select: { month: true, status: true, _count: { select: { payslips: true } } } }),
     prisma.salaryStructure.count({ where: { currency: "BHD" } }),
     prisma.leaveRequest.count({ where: { status: "PENDING" } }),
+    prisma.leaveRequest.findMany({ where: { status: "APPROVED", startDate: { lte: today }, endDate: { gte: today } }, distinct: ["employeeId"], select: { employeeId: true } }),
   ]);
 
   return (
@@ -31,6 +32,7 @@ export default async function DashboardPage() {
             <article className="stat-card"><span className="stat-label">Active users</span><strong className="stat-value">{activeUsers}</strong><div className="stat-foot"><span>Enabled accounts</span></div></article>
             <article className="stat-card"><span className="stat-label">Attendance records today</span><strong className="stat-value">{attendanceCount}</strong><div className="stat-foot"><span>Clock-ins and managed records</span></div></article>
             <article className="stat-card"><span className="stat-label">Pending leave</span><strong className="stat-value">{pendingLeave}</strong><div className="stat-foot"><span>Requests requiring workflow action</span></div></article>
+            <article className="stat-card"><span className="stat-label">On leave today</span><strong className="stat-value">{onLeaveToday.length}</strong><div className="stat-foot"><span>Users with approved leave today</span></div></article>
             <article className="stat-card"><span className="stat-label">BHD salary structures</span><strong className="stat-value">{salaryCount}</strong><div className="stat-foot"><span>Configured Bahrain salaries</span></div></article>
           </section>
           <section className="panel dashboard-summary-grid">

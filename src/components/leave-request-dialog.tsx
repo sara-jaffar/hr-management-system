@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { LeaveRequestForm } from "@/components/leave-request-form";
 
@@ -11,7 +12,7 @@ export function LeaveRequestDialog() {
       <button className="primary-button" onClick={() => setOpen(true)} type="button">
         Request leave
       </button>
-      {open ? (
+      {open ? createPortal(
         <dialog aria-labelledby="leave-request-dialog-title" className="leave-dialog leave-request-dialog" open>
           <div className="leave-dialog-card">
             <div className="leave-dialog-heading">
@@ -24,7 +25,8 @@ export function LeaveRequestDialog() {
             </div>
             <LeaveRequestForm onSuccess={() => setOpen(false)} />
           </div>
-        </dialog>
+        </dialog>,
+        document.body,
       ) : null}
     </>
   );
