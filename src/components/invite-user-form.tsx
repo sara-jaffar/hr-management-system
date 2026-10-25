@@ -14,7 +14,7 @@ const inviteFormSchema = z.object({
 
 type InviteFormValues = z.infer<typeof inviteFormSchema>;
 
-export function InviteUserForm() {
+export function InviteUserForm({ canInviteHr }: { canInviteHr: boolean }) {
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function InviteUserForm() {
         <select id="invite-role" {...register("role")}>
           <option value="EMPLOYEE">Employee</option>
           <option value="MANAGER">Manager</option>
-          <option value="HR_ADMIN">HR administrator</option>
+          {canInviteHr ? <option value="HR_ADMIN">HR administrator</option> : null}
         </select>
         {errors.role ? <p className="auth-field-error">{errors.role.message}</p> : null}
       </div>

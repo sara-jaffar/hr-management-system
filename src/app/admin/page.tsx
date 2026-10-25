@@ -3,11 +3,28 @@ import { listEmployees } from "@/app/actions/employees";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DeactivateEmployeeButton } from "@/components/admin-person-actions";
 import { requireRole } from "@/lib/auth-authorization";
+import { prisma } from "@/lib/prisma";
 
 export const instant = false;
 
 export default async function AdminPage() {
   const session = await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
+  if (session.user.role === "SUPER_ADMIN") {
+    const activeUsers = await prisma.user.count({ where: { status: "ACTIVE" } });
+    return (
+      <main className="app-shell">
+        <AppSidebar activePage="overview" />
+        <section className="main-area">
+          <header className="topbar"><div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>Overview</strong></div></header>
+          <div className="page-content">
+            <div className="page-heading"><div><p className="eyebrow">SYSTEM OVERVIEW</p><h1>Welcome, {session.user.name}</h1><p className="page-subtitle">A privacy-first view of your workforce.</p></div><Link className="primary-button" href="/admin/people">Manage users</Link></div>
+            <section className="stats-grid" aria-label="Super admin summary"><article className="stat-card"><span className="stat-label">Active users</span><strong className="stat-value">{activeUsers}</strong><div className="stat-foot"><span>Accounts currently enabled</span></div></article></section>
+            <section className="panel"><div className="panel-heading"><div><h2>Access control</h2><p>Use user management to create, update, invite, or deactivate accounts. Compensation and payroll data is not shown here.</p></div></div></section>
+          </div>
+        </section>
+      </main>
+    );
+  }
   const result = await listEmployees({ search: "", status: "ALL", page: 1, pageSize: 100 });
 
   return (
@@ -17,7 +34,7 @@ export default async function AdminPage() {
         <header className="topbar"><div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>People</strong></div></header>
         <div className="page-content workflow-page">
           <div className="workflow-heading">
-            <div><p className="eyebrow">ADMINISTRATION / PEOPLE</p><h1>People and access</h1><p className="page-subtitle">Manage employee profiles and account access as {session.user.role === "SUPER_ADMIN" ? "a Super Admin" : "an HR Admin"}.</p></div>
+            <div><p className="eyebrow">ADMINISTRATION / PEOPLE</p><h1>People and access</h1><p className="page-subtitle">Manage employee profiles and account access as an HR Admin.</p></div>
             <div className="admin-page-actions"><Link className="primary-button" href="/admin/invite">Add person</Link><Link className="secondary-button" href="/admin/reset-password">Reset password</Link></div>
           </div>
           <section className="admin-rules" aria-label="Administration rules">

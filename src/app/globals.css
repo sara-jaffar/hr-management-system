@@ -219,6 +219,74 @@ body {
   cursor: pointer;
 }
 
+.leave-form {
+  display: grid;
+  gap: 16px;
+}
+
+.leave-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.leave-form textarea,
+.leave-form input {
+  width: 100%;
+  padding: 10px 11px;
+  color: var(--ink);
+  border: 1px solid #dcdbe5;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.leave-form textarea:focus,
+.leave-form input:focus {
+  border-color: var(--purple);
+  outline: 2px solid rgba(112, 71, 235, 0.12);
+}
+
+.leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-action-danger {
+  padding: 0;
+  color: #b42318;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.table-action-danger:disabled,
+.table-action-link:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.status-pill {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-pending { color: #8a5a00; background: #fff3cd; }
+.status-approved { color: #16794c; background: #e5f7ed; }
+.status-rejected { color: #b42318; background: #fde9e7; }
+
+@media (max-width: 640px) {
+  .leave-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .auth-success {
   margin: 0;
   color: #16794c;

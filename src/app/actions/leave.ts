@@ -1,0 +1,134 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { LeaveApprovalStatus, LeaveRequestStatus } from "@/generated/prisma/enums";
+import { requireSession } from "@/lib/auth-authorization";
+import { prisma } from "@/lib/prisma";
+
+const createLeaveSchema = z.object({
+  startDate: z.string().date(),
+  endDate: z.string().date(),
+  reason: z.string().trim().min(3).max(500),
+});
+
+const decisionSchema = z.object({
+  id: z.string().uuid(),
+  decision: z.enum(["APPROVED", "REJECTED"]),
+});
+
+function finalStatus(managerApproval: LeaveApprovalStatus, hrApproval: LeaveApprovalStatus): LeaveRequestStatus {
+  if (managerApproval === LeaveApprovalStatus.REJECTED || hrApproval === LeaveApprovalStatus.REJECTED) {
+    return LeaveRequestStatus.REJECTED;
+  }
+  if (managerApproval === LeaveApprovalStatus.APPROVED && hrApproval === LeaveApprovalStatus.APPROVED) {
+    return LeaveRequestStatus.APPROVED;
+  }
+  return LeaveRequestStatus.PENDING;
+}
+
+async function currentEmployee(userId: string) {
+  const employee = await prisma.employee.findUnique({
+    where: { userId },
+    select: { id: true, managerId: true, user: { select: { role: true } } },
+  });
+  if (!employee) throw new Error("Your user account does not have an employee profile.");
+  return employee;
+}
+
+export async function createLeaveRequest(input: unknown) {
+  const session = await requireSession();
+  if (session.user.role === "SUPER_ADMIN" || session.user.role === "HR_ADMIN") {
+    throw new Error("Only employees and managers can submit leave requests.");
+  }
+  const parsed = createLeaveSchema.safeParse(input);
+  if (!parsed.success || parsed.data.endDate < parsed.data.startDate) {
+    throw new Error("Enter a valid leave date range and reason.");
+  }
+  const employee = await currentEmployee(session.user.id);
+  const managerRequest = session.user.role === "MANAGER";
+  const leave = await prisma.leaveRequest.create({
+    data: {
+      id: randomUUID(),
+      employeeId: employee.id,
+      startDate: new Date(`${parsed.data.startDate}T00:00:00.000Z`),
+      endDate: new Date(`${parsed.data.endDate}T00:00:00.000Z`),
+      reason: parsed.data.reason,
+      managerApproval: managerRequest ? LeaveApprovalStatus.APPROVED : LeaveApprovalStatus.PENDING,
+    },
+  });
+  return { id: leave.id };
+}
+
+export async function listLeaveRequests() {
+  const session = await requireSession();
+  const employee =
+    session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN"
+      ? null
+      : await currentEmployee(session.user.id);
+  const where =
+    session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN"
+      ? {}
+      : session.user.role === "MANAGER"
+        ? { OR: [{ employeeId: employee?.id }, { employee: { managerId: employee?.id } }] }
+        : { employeeId: employee?.id };
+
+  const requests = await prisma.leaveRequest.findMany({
+    where,
+    include: { employee: { include: { user: { select: { name: true, role: true } } } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return requests.map((request) => ({
+    id: request.id,
+    employeeName: request.employee.user.name,
+    employeeRole: request.employee.user.role,
+    startDate: request.startDate.toISOString().slice(0, 10),
+    endDate: request.endDate.toISOString().slice(0, 10),
+    reason: request.reason,
+    status: request.status,
+    managerApproval: request.managerApproval,
+    hrApproval: request.hrApproval,
+    canApproveManager: session.user.role === "MANAGER" && request.employee.managerId === employee?.id && request.managerApproval === "PENDING",
+    canApproveHr: (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN") && request.hrApproval === "PENDING",
+  }));
+}
+
+export async function decideLeaveRequest(input: unknown) {
+  const session = await requireSession();
+  const parsed = decisionSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Invalid leave decision.");
+  const request = await prisma.leaveRequest.findUnique({
+    where: { id: parsed.data.id },
+    include: { employee: { select: { managerId: true, user: { select: { role: true } } } } },
+  });
+  if (!request) throw new Error("Leave request was not found.");
+
+  const updates: {
+    managerApproval?: LeaveApprovalStatus;
+    hrApproval?: LeaveApprovalStatus;
+    managerApprovedById?: string;
+    hrApprovedById?: string;
+  } = {};
+  if (session.user.role === "MANAGER") {
+    const manager = await currentEmployee(session.user.id);
+    if (request.employee.managerId !== manager.id || request.managerApproval !== "PENDING") {
+      throw new Error("You can only decide pending requests from your direct reports.");
+    }
+    updates.managerApproval = parsed.data.decision as LeaveApprovalStatus;
+    updates.managerApprovedById = session.user.id;
+  } else if (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN") {
+    if (request.hrApproval !== "PENDING") throw new Error("This HR decision has already been recorded.");
+    updates.hrApproval = parsed.data.decision as LeaveApprovalStatus;
+    updates.hrApprovedById = session.user.id;
+  } else {
+    throw new Error("You are not authorized to approve leave requests.");
+  }
+
+  const managerApproval = updates.managerApproval ?? request.managerApproval;
+  const hrApproval = updates.hrApproval ?? request.hrApproval;
+  await prisma.leaveRequest.update({
+    where: { id: request.id },
+    data: { ...updates, status: finalStatus(managerApproval, hrApproval) },
+  });
+  return { success: true as const };
+}

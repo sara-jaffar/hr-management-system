@@ -17,7 +17,7 @@ import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees" | "attendance" | "payroll";
+  activePage: "overview" | "employees" | "attendance" | "leave" | "payroll";
 };
 
 const navigation: readonly {
@@ -29,9 +29,9 @@ const navigation: readonly {
   count?: string;
 }[] = [
   { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
-  { label: "Employees", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
+  { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
-  { label: "Leave", icon: CalendarDays, href: "/#leave", permission: "leave:view", count: "4" },
+  { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view" },
   { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
   { label: "Recent starters", icon: UserPlus, href: "/#events", permission: "employee:view-all" },
 ];
@@ -55,10 +55,10 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
       </Link>
 
       <div className="workspace-switcher">
-        <span className="workspace-avatar">A</span>
+        <span className="workspace-avatar">P</span>
         <span className="workspace-copy">
-          <strong>Acme Inc.</strong>
-          <small>Workspace</small>
+          <strong>Peoplewise</strong>
+          <small>{role?.replace("_", " ") ?? "Workspace"}</small>
         </span>
         <ChevronDown size={16} />
       </div>
@@ -90,10 +90,10 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           <a href="mailto:support@peoplewise.example">Get support <ArrowRight size={14} /></a>
         </div>
         <div className="profile-button">
-          <span className="profile-avatar">SC</span>
+          <span className="profile-avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "PW"}</span>
           <span className="profile-copy">
-            <strong>Sarah Chen</strong>
-            <small>HR Administrator</small>
+            <strong>{session?.user.name ?? "Workspace user"}</strong>
+            <small>{role?.replace("_", " ") ?? "Account"}</small>
           </span>
           <ChevronDown size={16} />
         </div>
