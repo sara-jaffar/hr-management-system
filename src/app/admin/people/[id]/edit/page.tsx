@@ -15,7 +15,7 @@ export default async function AdminEmployeeEditPage({ params }: Props) {
     prisma.employee.findFirst({ where: { id, deletedAt: null }, select: { id: true, status: true, startDate: true, phone: true, departmentId: true, positionId: true, managerId: true, user: { select: { name: true, email: true } } } }),
     prisma.department.findMany({ where: { deletedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.position.findMany({ where: { deletedAt: null }, select: { id: true, title: true }, orderBy: { title: "asc" } }),
-    prisma.employee.findMany({ where: { deletedAt: null }, select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } }),
+    prisma.employee.findMany({ where: { deletedAt: null, user: { role: "MANAGER", status: "ACTIVE" } }, select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } }),
   ]);
   if (!employee) notFound();
 

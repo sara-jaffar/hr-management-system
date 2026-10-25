@@ -65,7 +65,7 @@ async function requireEmployeeTarget(
 
   if (!target || target.deletedAt) throw new Error("Employee was not found.");
 
-  if (actor.user.role === "HR_ADMIN" && (target.user.role === Role.SUPER_ADMIN || target.user.role === Role.MANAGER)) {
+  if (actor.user.role === "HR_ADMIN" && target.user.role === Role.SUPER_ADMIN) {
     await recordDeniedAccess(await headers(), {
       actorId: actor.user.id,
       permission,
@@ -173,7 +173,7 @@ export async function createEmployee(input: unknown) {
     prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
     parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null }, select: { id: true } })
+      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
       : Promise.resolve(null),
   ]);
 
@@ -215,7 +215,7 @@ export async function updateEmployee(input: unknown) {
     prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
     parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null }, select: { id: true } })
+      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
       : Promise.resolve(null),
   ]);
   if (!department || !position || position.departmentId !== department.id || (parsed.data.managerId && !manager)) {
