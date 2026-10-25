@@ -127,14 +127,16 @@ export async function createLeaveRequest(input: unknown): Promise<LeaveResult<{ 
       const request = await transaction.leaveRequest.create({
         data: {
           id: randomUUID(), employeeId: employee.id, type: parsed.data.type as LeaveType, startDate: start, endDate: end, days, reason: parsed.data.reason,
-          approvals: { create: stages.map((stage) => ({ id: randomUUID(), stage })) },
         },
         select: { id: true },
       });
-      await transaction.auditLog.create({ data: { action: AuditAction.LEAVE_REQUESTED, success: true, actorId: actorResult.data.id, subjectId: employee.id, metadata: { requestId: request.id, type: parsed.data.type, days } } });
+      await transaction.leaveApproval.createMany({
+        data: stages.map((stage) => ({ id: randomUUID(), leaveRequestId: request.id, stage })),
+      });
+      await transaction.auditLog.create({ data: { action: AuditAction.LEAVE_REQUESTED, success: true, actorId: actorResult.data.id, subjectId: actorResult.data.id, metadata: { requestId: request.id, type: parsed.data.type, days } } });
       return request;
     });
-    return ok(created);
+    return ok({ id: created.id });
   } catch (error) {
     console.error("Leave request creation failed:", error);
     return fail("SERVER_ERROR", "Leave request could not be created. Please try again.");
@@ -225,7 +227,6 @@ export async function decideLeaveRequest(input: unknown): Promise<LeaveResult> {
       const updated = await transaction.leaveApproval.updateMany({ where: { id: approval.id, status: LeaveApprovalStatus.PENDING }, data: { status: parsed.data.decision as LeaveApprovalStatus, approverId: actorResult.data.id, comment: parsed.data.comment ?? null, decidedAt: new Date() } });
       if (updated.count !== 1) throw new Error("ALREADY_DECIDED");
       await transaction.leaveRequest.update({ where: { id: request.id }, data: { status: nextStatus } });
-      if (nextStatus === LeaveRequestStatus.APPROVED) await transaction.employee.update({ where: { id: request.employee.id }, data: { status: EmployeeStatus.ON_LEAVE } });
       await transaction.auditLog.create({ data: { action: parsed.data.decision === "REJECTED" ? AuditAction.LEAVE_REJECTED : AuditAction.LEAVE_APPROVED, success: true, actorId: actorResult.data.id, subjectId: request.employee.userId, metadata: { requestId: request.id, stage, comment: parsed.data.comment ?? null } } });
     });
     return ok(undefined);

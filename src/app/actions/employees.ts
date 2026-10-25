@@ -140,7 +140,7 @@ export async function listEmployees(input: unknown) {
   return {
     employees: employees.map((employee) => ({
       ...serializeEmployee(employee),
-      status: onLeave.has(employee.id) ? EmployeeStatus.ON_LEAVE : employee.status,
+      status: onLeave.has(employee.id) ? EmployeeStatus.ON_LEAVE : employee.status === EmployeeStatus.ON_LEAVE ? EmployeeStatus.ACTIVE : employee.status,
     })),
     total,
     page,
