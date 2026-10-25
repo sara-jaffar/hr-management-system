@@ -1,8 +1,8 @@
 import type { UserRole } from "@/lib/permissions";
 
 export const roleLandingPath: Record<UserRole, string> = {
-  SUPER_ADMIN: "/admin",
-  HR_ADMIN: "/admin",
+  SUPER_ADMIN: "/admin/people",
+  HR_ADMIN: "/admin/people",
   MANAGER: "/manager",
   EMPLOYEE: "/employee",
 };

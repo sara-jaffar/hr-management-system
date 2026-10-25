@@ -9,7 +9,6 @@ import {
   Clock3,
   LayoutDashboard,
   Users,
-  UserPlus,
   Wallet,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
@@ -33,7 +32,6 @@ const navigation: readonly {
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view" },
   { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
-  { label: "Recent starters", icon: UserPlus, href: "/#events", permission: "employee:view-all" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
@@ -42,7 +40,14 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
     session?.user && "role" in session.user ? session.user.role : null;
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
   const visibleNavigation = role
-    ? navigation.filter(({ permission }) => hasPermission(role, permission))
+    ? navigation
+        .filter(({ permission }) => hasPermission(role, permission))
+        .filter(({ label }) => label !== "Overview" || (role !== "SUPER_ADMIN" && role !== "HR_ADMIN"))
+        .map((item) =>
+          item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
+            ? { ...item, href: "/admin/people", page: "employees" as const }
+            : item,
+        )
     : [];
 
   return (

@@ -3,7 +3,7 @@ import "dotenv/config";
 import argon2 from "argon2";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { EmployeeStatus, Role, UserStatus } from "@/generated/prisma/enums";
+import { EmployeeStatus, LeaveApprovalStatus, LeaveRequestStatus, Role, UserStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 const seedPasswordSchema = z
@@ -58,6 +58,17 @@ const seedAccounts: readonly SeedAccount[] = [
     phone: "+1 555 010 3003",
   },
   {
+    userId: "seed-role-manager-2",
+    name: "Casey Patel",
+    email: "manager2@example.test",
+    role: Role.MANAGER,
+    department: "Customer Success",
+    position: "Customer Success Manager",
+    status: EmployeeStatus.ACTIVE,
+    startDate: new Date("2022-09-12T00:00:00.000Z"),
+    phone: "+1 555 010 3006",
+  },
+  {
     userId: "seed-role-employee-1",
     name: "Jordan Kim",
     email: "employee1@example.test",
@@ -79,6 +90,42 @@ const seedAccounts: readonly SeedAccount[] = [
     status: EmployeeStatus.ACTIVE,
     startDate: new Date("2023-04-03T00:00:00.000Z"),
     phone: "+1 555 010 3005",
+    managerUserId: "seed-role-manager",
+  },
+  {
+    userId: "seed-role-employee-3",
+    name: "Riley Morgan",
+    email: "employee3@example.test",
+    role: Role.EMPLOYEE,
+    department: "Customer Success",
+    position: "Customer Success Specialist",
+    status: EmployeeStatus.ACTIVE,
+    startDate: new Date("2023-05-22T00:00:00.000Z"),
+    phone: "+1 555 010 3007",
+    managerUserId: "seed-role-manager-2",
+  },
+  {
+    userId: "seed-role-employee-4",
+    name: "Avery Johnson",
+    email: "employee4@example.test",
+    role: Role.EMPLOYEE,
+    department: "Customer Success",
+    position: "Onboarding Specialist",
+    status: EmployeeStatus.ACTIVE,
+    startDate: new Date("2023-07-10T00:00:00.000Z"),
+    phone: "+1 555 010 3008",
+    managerUserId: "seed-role-manager-2",
+  },
+  {
+    userId: "seed-role-employee-5",
+    name: "Samira Hassan",
+    email: "employee5@example.test",
+    role: Role.EMPLOYEE,
+    department: "Engineering",
+    position: "Backend Developer",
+    status: EmployeeStatus.ACTIVE,
+    startDate: new Date("2024-02-05T00:00:00.000Z"),
+    phone: "+1 555 010 3009",
     managerUserId: "seed-role-manager",
   },
 ];
@@ -221,9 +268,71 @@ async function main(): Promise<void> {
         throw new Error(`Seed data references missing manager ${account.managerUserId}.`);
       }
     }
-  });
 
-  console.log(`Seeded ${seedAccounts.length} role accounts and employee profiles.`);
+    const seededLeaveRequests = [
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        employeeUserId: "seed-role-employee-1",
+        startDate: new Date("2026-11-02T00:00:00.000Z"),
+        endDate: new Date("2026-11-04T00:00:00.000Z"),
+        reason: "Personal appointment",
+        managerApproval: LeaveApprovalStatus.PENDING,
+        hrApproval: LeaveApprovalStatus.PENDING,
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000002",
+        employeeUserId: "seed-role-manager",
+        startDate: new Date("2026-11-09T00:00:00.000Z"),
+        endDate: new Date("2026-11-10T00:00:00.000Z"),
+        reason: "Family commitment",
+        managerApproval: LeaveApprovalStatus.APPROVED,
+        hrApproval: LeaveApprovalStatus.PENDING,
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000003",
+        employeeUserId: "seed-role-employee-3",
+        startDate: new Date("2026-11-16T00:00:00.000Z"),
+        endDate: new Date("2026-11-18T00:00:00.000Z"),
+        reason: "Annual leave",
+        managerApproval: LeaveApprovalStatus.PENDING,
+        hrApproval: LeaveApprovalStatus.PENDING,
+      },
+    ] as const;
+
+    for (const request of seededLeaveRequests) {
+      const employeeId = employeeIds.get(request.employeeUserId);
+      if (!employeeId) {
+        throw new Error(`Seed leave request references missing employee ${request.employeeUserId}.`);
+      }
+
+      await transaction.leaveRequest.upsert({
+        where: { id: request.id },
+        update: {
+          employeeId,
+          startDate: request.startDate,
+          endDate: request.endDate,
+          reason: request.reason,
+          status: LeaveRequestStatus.PENDING,
+          managerApproval: request.managerApproval,
+          hrApproval: request.hrApproval,
+          managerApprovedById: null,
+          hrApprovedById: null,
+        },
+        create: {
+          id: request.id,
+          employeeId,
+          startDate: request.startDate,
+          endDate: request.endDate,
+          reason: request.reason,
+          status: LeaveRequestStatus.PENDING,
+          managerApproval: request.managerApproval,
+          hrApproval: request.hrApproval,
+        },
+      });
+    }
+  }, { maxWait: 10_000, timeout: 30_000 });
+
+  console.log(`Seeded ${seedAccounts.length} role accounts, employee profiles, and 3 leave requests.`);
 }
 
 main()
