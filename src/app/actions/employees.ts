@@ -122,8 +122,26 @@ export async function listEmployees(input: unknown) {
     }),
   ]);
 
+  const today = new Date();
+  const onLeave = new Set(
+    (
+      await prisma.leaveRequest.findMany({
+        where: {
+          status: "APPROVED",
+          startDate: { lte: today },
+          endDate: { gte: today },
+          employeeId: { in: employees.map((employee) => employee.id) },
+        },
+        select: { employeeId: true },
+      })
+    ).map((request) => request.employeeId),
+  );
+
   return {
-    employees: employees.map(serializeEmployee),
+    employees: employees.map((employee) => ({
+      ...serializeEmployee(employee),
+      status: onLeave.has(employee.id) ? EmployeeStatus.ON_LEAVE : employee.status,
+    })),
     total,
     page,
     pageSize,

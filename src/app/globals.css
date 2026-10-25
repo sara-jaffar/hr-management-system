@@ -293,12 +293,26 @@ body {
   margin-bottom: 20px;
 }
 
-.leave-summary-strip > div,
+.leave-summary-strip > a,
 .leave-balance-card.compact {
+  display: block;
   padding: 17px 19px;
   border: 1px solid #e2e9e2;
   border-radius: 12px;
   background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.leave-summary-strip > a {
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.leave-summary-strip > a:hover,
+.leave-summary-strip > a:focus-visible {
+  border-color: #9dc9a7;
+  box-shadow: 0 5px 16px rgb(48 101 61 / 10%);
+  transform: translateY(-1px);
 }
 
 .leave-summary-strip span,
@@ -318,6 +332,39 @@ body {
   color: #26382b;
   font-size: 25px;
   font-variant-numeric: tabular-nums;
+}
+
+.leave-summary-strip small {
+  display: block;
+  margin-top: 5px;
+  color: #849087;
+  font-size: 11px;
+}
+
+.annual-used-card {
+  max-width: 560px;
+}
+
+.annual-progress {
+  height: 9px;
+  margin: 15px 0 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e1eee3;
+}
+
+.annual-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4a9d62, #7cc58d);
+  transition: width 200ms ease;
+}
+
+.annual-used-card > small {
+  display: block;
+  color: #738177;
+  font-size: 11px;
 }
 
 .leave-balance-card.compact small {

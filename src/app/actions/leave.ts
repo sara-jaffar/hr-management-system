@@ -156,7 +156,10 @@ export async function listLeaveRequests(input: unknown = {}): Promise<LeaveResul
     if (parsed.data.view === "all" && actorResult.data.role !== Role.HR_ADMIN && actorResult.data.role !== Role.SUPER_ADMIN) return fail("FORBIDDEN", "You don't have permission to view all leave requests.");
     const where: Record<string, unknown> = {
       ...(parsed.data.status === "ALL" ? {} : { status: parsed.data.status as LeaveRequestStatus }),
-      ...(parsed.data.from || parsed.data.to ? { startDate: { ...(parsed.data.from ? { gte: dateOnly(parsed.data.from) } : {}), ...(parsed.data.to ? { lte: dateOnly(parsed.data.to) } : {}) } } : {}),
+      ...(parsed.data.from || parsed.data.to ? {
+        startDate: { ...(parsed.data.to ? { lte: dateOnly(parsed.data.to) } : {}) },
+        endDate: { ...(parsed.data.from ? { gte: dateOnly(parsed.data.from) } : {}) },
+      } : {}),
       ...(parsed.data.departmentId ? { employee: { departmentId: parsed.data.departmentId } } : {}),
     };
     if (parsed.data.view === "own" || actorResult.data.role === Role.EMPLOYEE) where.employeeId = employee?.id;
