@@ -14,6 +14,8 @@ import {
 import { LogoutButton } from "@/components/account-actions";
 import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
+import { getLeaveInboxCount } from "@/app/actions/leave";
+import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
   activePage: "overview" | "employees" | "attendance" | "leave" | "payroll";
@@ -30,15 +32,25 @@ const navigation: readonly {
   { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
-  { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view" },
+  { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
+  const [leaveCount, setLeaveCount] = useState(0);
   const { data: session } = authClient.useSession();
   const roleValue =
     session?.user && "role" in session.user ? session.user.role : null;
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
+  useEffect(() => {
+    let active = true;
+    void getLeaveInboxCount().then((result) => {
+      if (active && result.ok) setLeaveCount(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [role]);
   const visibleNavigation = role
     ? navigation
         .filter(({ permission }) => hasPermission(role, permission))
@@ -70,7 +82,7 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
 
       <nav className="side-nav" aria-label="Main navigation">
         <p className="nav-label">WORKSPACE</p>
-        {visibleNavigation.map(({ label, icon: Icon, href, page, count }) => (
+        {visibleNavigation.map(({ label, icon: Icon, href, page }) => (
           <Link
             aria-label={label}
             aria-current={page === activePage ? "page" : undefined}
@@ -81,7 +93,7 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
           >
             <Icon size={18} strokeWidth={1.8} />
             <span>{label}</span>
-            {count && <span className="nav-count">{count}</span>}
+            {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
           </Link>
         ))}
 

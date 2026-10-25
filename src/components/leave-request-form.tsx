@@ -1,44 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createLeaveRequest } from "@/app/actions/leave";
+
+function workingDays(start: string, end: string): number {
+  if (!start || !end || end < start) return 0;
+  let count = 0;
+  const cursor = new Date(`${start}T00:00:00.000Z`);
+  const finish = new Date(`${end}T00:00:00.000Z`);
+  while (cursor <= finish) {
+    if (![5, 6].includes(cursor.getUTCDay())) count += 1;
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return count;
+}
 
 export function LeaveRequestForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const days = useMemo(() => workingDays(start, end), [start, end]);
 
   async function submit(formData: FormData) {
     setError(null);
     setSuccess(false);
     setIsSubmitting(true);
-    try {
-      await createLeaveRequest({
-        startDate: formData.get("startDate"),
-        endDate: formData.get("endDate"),
-        leaveType: formData.get("leaveType"),
-        reason: formData.get("reason"),
-      });
+    const result = await createLeaveRequest({
+      startDate: formData.get("startDate"),
+      endDate: formData.get("endDate"),
+      type: formData.get("type"),
+      reason: formData.get("reason"),
+    });
+    if (result.ok) {
       setSuccess(true);
+      setStart("");
+      setEnd("");
       (document.getElementById("leave-request-form") as HTMLFormElement | null)?.reset();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Leave request could not be submitted.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    } else setError(result.message);
+    setIsSubmitting(false);
   }
 
   return (
     <form id="leave-request-form" className="leave-form" action={submit}>
       <div className="leave-form-grid">
-        <label className="form-field"><span>From</span><input name="startDate" required type="date" /></label>
-        <label className="form-field"><span>To</span><input name="endDate" required type="date" /></label>
+        <label className="form-field"><span>From</span><input name="startDate" onChange={(event) => setStart(event.target.value)} required type="date" value={start} /></label>
+        <label className="form-field"><span>To</span><input name="endDate" onChange={(event) => setEnd(event.target.value)} required type="date" value={end} /></label>
       </div>
-      <label className="form-field"><span>Leave type</span><select defaultValue="ANNUAL" name="leaveType"><option value="ANNUAL">Annual leave · counts toward 30 days</option><option value="SICK">Sick leave · separate allowance</option><option value="PERSONAL">Personal leave · counts toward 30 days</option><option value="UNPAID">Unpaid leave · counts toward 30 days</option></select></label>
-      <label className="form-field"><span>Reason</span><textarea name="reason" maxLength={500} required rows={3} /></label>
+      <p className="leave-day-count" aria-live="polite">{days ? `${days} working day${days === 1 ? "" : "s"} · Friday and Saturday weekends` : "Select dates to calculate working days"}</p>
+      <label className="form-field"><span>Leave type</span><select defaultValue="ANNUAL" name="type"><option value="ANNUAL">Annual leave · uses annual balance</option><option value="SICK">Sick leave · separate allowance</option><option value="PERSONAL">Personal leave · uses annual balance</option><option value="UNPAID">Unpaid leave · uses annual balance</option></select></label>
+      <label className="form-field"><span>Reason</span><textarea name="reason" maxLength={500} required rows={4} /></label>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      {success ? <p className="auth-success" role="status">Request submitted for approval.</p> : null}
-      <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? "Submitting..." : "Request leave"}</button>
+      {success ? <p className="auth-success" role="status">Leave request submitted.</p> : null}
+      <button className="primary-button" disabled={isSubmitting} type="submit">{isSubmitting ? "Submitting..." : "Submit request"}</button>
     </form>
   );
 }

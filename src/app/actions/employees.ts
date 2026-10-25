@@ -239,6 +239,19 @@ export async function deactivateEmployee(input: unknown) {
       where: { id: target.id },
       data: { status: EmployeeStatus.TERMINATED, deletedAt: new Date() },
     });
+    await transaction.leaveRequest.updateMany({
+      where: { employeeId: target.id, status: "PENDING" },
+      data: { status: "CANCELLED", cancelledAt: new Date() },
+    });
+    await transaction.auditLog.create({
+      data: {
+        action: AuditAction.LEAVE_CANCELLED,
+        success: true,
+        actorId: actor.user.id,
+        subjectId: target.userId,
+        metadata: { reason: "employee_deactivated" },
+      },
+    });
     await transaction.auditLog.create({
       data: { action: AuditAction.EMPLOYEE_DEACTIVATED, success: true, actorId: actor.user.id, subjectId: target.userId },
     });

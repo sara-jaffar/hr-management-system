@@ -258,6 +258,262 @@ body {
   background: #f0edfb;
 }
 
+.plain-role {
+  color: #728078;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.leave-tabs {
+  display: flex;
+  gap: 24px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid #e3e9e3;
+}
+
+.leave-tab {
+  padding: 0 2px 12px;
+  color: #748078;
+  font-weight: 650;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.leave-tab:hover,
+.leave-tab.active {
+  color: #2c7345;
+  border-bottom-color: #4b9b61;
+}
+
+.leave-summary-strip,
+.leave-balance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.leave-summary-strip > div,
+.leave-balance-card.compact {
+  padding: 17px 19px;
+  border: 1px solid #e2e9e2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.leave-summary-strip span,
+.leave-balance-card.compact span {
+  display: block;
+  color: #76827a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.leave-summary-strip strong,
+.leave-balance-card.compact strong {
+  display: block;
+  margin-top: 8px;
+  color: #26382b;
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+
+.leave-balance-card.compact small {
+  margin-left: 4px;
+  color: #809087;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.leave-balance-card.compact.highlight {
+  border-color: #b8d8be;
+  background: #f1faf2;
+}
+
+.leave-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 15px;
+  border: 1px solid #e2e9e2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.leave-filters label {
+  display: grid;
+  gap: 5px;
+  color: #6f7d73;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.leave-filters input,
+.leave-filters select {
+  min-height: 37px;
+  padding: 7px 9px;
+  border: 1px solid #dce5dc;
+  border-radius: 7px;
+  color: #334339;
+  background: #fff;
+  font-size: 13px;
+  text-transform: none;
+}
+
+.leave-type-tag {
+  color: #68796d;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: capitalize;
+}
+
+.leave-table td {
+  vertical-align: top;
+}
+
+.leave-table td > strong,
+.leave-table td > small {
+  display: block;
+}
+
+.leave-table td > small {
+  margin-top: 4px;
+  color: #8a968e;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reason-truncate {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  color: #637067;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reason-hidden,
+.action-reason {
+  color: #929d95;
+  font-size: 12px;
+}
+
+.leave-stepper {
+  display: grid;
+  gap: 7px;
+  min-width: 155px;
+}
+
+.leave-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #8a958d;
+  font-size: 11px;
+}
+
+.leave-step svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.leave-step-approved { color: #318051; }
+.leave-step-rejected { color: #b65348; }
+.leave-step span { display: grid; gap: 1px; }
+.leave-step strong { color: #506057; font-size: 11px; font-weight: 700; }
+.leave-step small { color: inherit; font-size: 10px; }
+
+.leave-actions,
+.leave-cancel-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.leave-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 18px 60px rgb(31 51 38 / 24%);
+}
+
+.leave-dialog::backdrop { background: rgb(30 43 34 / 36%); }
+.leave-dialog-card { padding: 24px; background: #fff; }
+.leave-dialog-card h2 { margin: 0 0 7px; font-size: 20px; }
+.leave-dialog-card p { color: #718078; line-height: 1.5; }
+.leave-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.leave-empty { padding: 48px 20px !important; text-align: center; }
+.leave-empty strong,
+.leave-empty span { display: block; }
+.leave-empty span { margin-top: 7px; color: #8a968e; }
+.leave-error-banner { padding: 24px; border: 1px solid #f0d2ce; border-radius: 12px; background: #fff8f7; }
+.leave-error-banner p { color: #8e625d; }
+
+@media (max-width: 760px) {
+  .leave-summary-strip,
+  .leave-balance-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .leave-table thead {
+    display: none;
+  }
+
+  .leave-table,
+  .leave-table tbody,
+  .leave-table tr,
+  .leave-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .leave-table tr {
+    margin-bottom: 14px;
+    padding: 14px;
+    border: 1px solid #e1e9e1;
+    border-radius: 11px;
+    background: #fff;
+  }
+
+  .leave-table td {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr);
+    gap: 10px;
+    padding: 7px 0;
+    border: 0;
+  }
+
+  .leave-table td::before {
+    color: #89948c;
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  .leave-table td:first-child::before { content: "Employee"; }
+  .leave-table td:nth-child(2)::before { content: "Leave type"; }
+  .leave-table td:nth-child(3)::before { content: "Dates"; }
+  .leave-table td:nth-child(4)::before { content: "Reason"; }
+  .leave-table td:nth-child(5)::before { content: "Status"; }
+  .leave-table td:nth-child(6)::before { content: "Approval"; }
+  .leave-table td:nth-child(7)::before { content: "Action"; }
+}
+
 .status-pill {
   padding: 5px 9px;
   font-size: 10px;

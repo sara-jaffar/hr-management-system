@@ -3,7 +3,7 @@ import "dotenv/config";
 import argon2 from "argon2";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { EmployeeStatus, LeaveApprovalStatus, LeaveRequestStatus, Role, UserStatus } from "@/generated/prisma/enums";
+import { EmployeeStatus, LeaveApprovalStage, LeaveApprovalStatus, LeaveRequestStatus, LeaveType, Role, UserStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 const seedPasswordSchema = z
@@ -296,8 +296,9 @@ async function main(): Promise<void> {
         startDate: new Date("2026-11-02T00:00:00.000Z"),
         endDate: new Date("2026-11-04T00:00:00.000Z"),
         reason: "Personal appointment",
-        managerApproval: LeaveApprovalStatus.PENDING,
-        hrApproval: LeaveApprovalStatus.PENDING,
+        type: LeaveType.ANNUAL,
+        days: 3,
+        approvals: [{ stage: LeaveApprovalStage.MANAGER, status: LeaveApprovalStatus.PENDING }, { stage: LeaveApprovalStage.HR, status: LeaveApprovalStatus.PENDING }],
       },
       {
         id: "00000000-0000-4000-8000-000000000002",
@@ -305,8 +306,9 @@ async function main(): Promise<void> {
         startDate: new Date("2026-11-09T00:00:00.000Z"),
         endDate: new Date("2026-11-10T00:00:00.000Z"),
         reason: "Family commitment",
-        managerApproval: LeaveApprovalStatus.APPROVED,
-        hrApproval: LeaveApprovalStatus.PENDING,
+        type: LeaveType.ANNUAL,
+        days: 2,
+        approvals: [{ stage: LeaveApprovalStage.HR, status: LeaveApprovalStatus.PENDING }],
       },
       {
         id: "00000000-0000-4000-8000-000000000003",
@@ -314,8 +316,9 @@ async function main(): Promise<void> {
         startDate: new Date("2026-11-16T00:00:00.000Z"),
         endDate: new Date("2026-11-18T00:00:00.000Z"),
         reason: "Annual leave",
-        managerApproval: LeaveApprovalStatus.PENDING,
-        hrApproval: LeaveApprovalStatus.PENDING,
+        type: LeaveType.ANNUAL,
+        days: 3,
+        approvals: [{ stage: LeaveApprovalStage.MANAGER, status: LeaveApprovalStatus.PENDING }, { stage: LeaveApprovalStage.HR, status: LeaveApprovalStatus.PENDING }],
       },
     ] as const;
 
@@ -331,24 +334,29 @@ async function main(): Promise<void> {
           employeeId,
           startDate: request.startDate,
           endDate: request.endDate,
+          type: request.type,
+          days: request.days,
           reason: request.reason,
           status: LeaveRequestStatus.PENDING,
-          managerApproval: request.managerApproval,
-          hrApproval: request.hrApproval,
-          managerApprovedById: null,
-          hrApprovedById: null,
         },
         create: {
           id: request.id,
           employeeId,
           startDate: request.startDate,
           endDate: request.endDate,
+          type: request.type,
+          days: request.days,
           reason: request.reason,
           status: LeaveRequestStatus.PENDING,
-          managerApproval: request.managerApproval,
-          hrApproval: request.hrApproval,
         },
       });
+      for (const approval of request.approvals) {
+        await transaction.leaveApproval.upsert({
+          where: { leaveRequestId_stage: { leaveRequestId: request.id, stage: approval.stage } },
+          update: { status: approval.status, approverId: null, comment: null, decidedAt: null },
+          create: { id: randomUUID(), leaveRequestId: request.id, stage: approval.stage, status: approval.status },
+        });
+      }
     }
   }, { maxWait: 10_000, timeout: 30_000 });
 

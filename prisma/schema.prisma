@@ -41,6 +41,10 @@ enum AuditAction {
   PAYROLL_VIEWED
   PAYSLIP_VIEWED
   PAYROLL_REVERSAL_CREATED
+  LEAVE_REQUESTED
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  LEAVE_CANCELLED
 }
 
 enum AttendanceStatus {
@@ -76,6 +80,7 @@ enum LeaveRequestStatus {
   PENDING
   APPROVED
   REJECTED
+  CANCELLED
 }
 
 enum LeaveType {
@@ -83,6 +88,11 @@ enum LeaveType {
   SICK
   PERSONAL
   UNPAID
+}
+
+enum LeaveApprovalStage {
+  MANAGER
+  HR
 }
 
 enum PayslipItemKind {
@@ -116,8 +126,7 @@ model User {
   createdPayrollRuns      PayrollRun[]      @relation("PayrollRunCreator")
   finalizedPayrollRuns    PayrollRun[]      @relation("PayrollRunFinalizer")
   createdReversals        PayrollReversal[] @relation("PayrollReversalCreator")
-  managerLeaveApprovals LeaveRequest[]    @relation("LeaveManagerApprover")
-  hrLeaveApprovals     LeaveRequest[]    @relation("LeaveHrApprover")
+  leaveApprovals       LeaveApproval[]    @relation("LeaveApprovalApprover")
 }
 
 model Session {
@@ -277,25 +286,37 @@ model AttendanceRecord {
 }
 
 model LeaveRequest {
-  id                    String              @id @default(uuid()) @db.Uuid
-  employeeId            String              @db.Uuid
-  startDate             DateTime            @db.Date
-  endDate               DateTime            @db.Date
-  leaveType           LeaveType           @default(ANNUAL)
-  reason                String              @db.VarChar(500)
-  status                LeaveRequestStatus  @default(PENDING)
-  managerApproval       LeaveApprovalStatus @default(PENDING)
-  hrApproval            LeaveApprovalStatus @default(PENDING)
-  managerApprovedById   String?
-  hrApprovedById        String?
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
-  employee              Employee            @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  managerApprovedBy     User?               @relation("LeaveManagerApprover", fields: [managerApprovedById], references: [id], onDelete: SetNull)
-  hrApprovedBy          User?               @relation("LeaveHrApprover", fields: [hrApprovedById], references: [id], onDelete: SetNull)
+  id          String             @id @default(uuid()) @db.Uuid
+  employeeId  String             @db.Uuid
+  type        LeaveType          @default(ANNUAL)
+  startDate   DateTime           @db.Date
+  endDate     DateTime           @db.Date
+  days        Int
+  reason      String             @db.VarChar(500)
+  status      LeaveRequestStatus @default(PENDING)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  cancelledAt DateTime?
+  employee    Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  approvals   LeaveApproval[]
 
-  @@index([employeeId, createdAt])
-  @@index([status, managerApproval, hrApproval])
+  @@index([employeeId, startDate, endDate])
+  @@index([status])
+}
+
+model LeaveApproval {
+  id            String              @id @default(uuid()) @db.Uuid
+  leaveRequestId String             @db.Uuid
+  stage         LeaveApprovalStage
+  approverId    String?
+  status        LeaveApprovalStatus @default(PENDING)
+  comment       String?             @db.VarChar(500)
+  decidedAt     DateTime?
+  leaveRequest  LeaveRequest        @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approver      User?               @relation("LeaveApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+
+  @@unique([leaveRequestId, stage])
+  @@index([approverId, status])
 }
 
 model SalaryStructure {
