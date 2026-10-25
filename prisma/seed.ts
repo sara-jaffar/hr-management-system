@@ -47,6 +47,17 @@ const seedAccounts: readonly SeedAccount[] = [
     phone: "+973 3600 1002",
   },
   {
+    userId: "seed-role-hr-2",
+    name: "Noor Al Khalifa",
+    email: "hr2@example.test",
+    role: Role.HR_ADMIN,
+    department: "People Operations",
+    position: "People Operations Specialist",
+    status: EmployeeStatus.ACTIVE,
+    startDate: new Date("2023-03-06T00:00:00.000Z"),
+    phone: "+973 3600 1010",
+  },
+  {
     userId: "seed-role-manager",
     name: "Morgan Lee",
     email: "manager@example.test",
@@ -320,6 +331,16 @@ async function main(): Promise<void> {
         days: 3,
         approvals: [{ stage: LeaveApprovalStage.MANAGER, status: LeaveApprovalStatus.PENDING }, { stage: LeaveApprovalStage.HR, status: LeaveApprovalStatus.PENDING }],
       },
+      {
+        id: "00000000-0000-4000-8000-000000000004",
+        employeeUserId: "seed-role-hr",
+        startDate: new Date("2026-11-23T00:00:00.000Z"),
+        endDate: new Date("2026-11-24T00:00:00.000Z"),
+        reason: "Personal appointment",
+        type: LeaveType.PERSONAL,
+        days: 2,
+        approvals: [{ stage: LeaveApprovalStage.HR, status: LeaveApprovalStatus.PENDING }],
+      },
     ] as const;
 
     for (const request of seededLeaveRequests) {
@@ -360,7 +381,7 @@ async function main(): Promise<void> {
     }
   }, { maxWait: 10_000, timeout: 30_000 });
 
-  console.log(`Seeded ${seedAccounts.length} role accounts, employee profiles, and 3 leave requests.`);
+  console.log(`Seeded ${seedAccounts.length} role accounts, employee profiles, and 4 leave requests.`);
 }
 
 main()

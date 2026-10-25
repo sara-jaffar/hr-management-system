@@ -502,6 +502,36 @@ body {
 .leave-dialog-card h2 { margin: 0 0 7px; font-size: 20px; }
 .leave-dialog-card p { color: #718078; line-height: 1.5; }
 .leave-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.leave-request-dialog {
+  max-height: min(760px, calc(100vh - 32px));
+  overflow: auto;
+}
+.leave-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.leave-dialog-heading p:last-child {
+  margin-bottom: 0;
+}
+.leave-dialog-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dfe8df;
+  border-radius: 8px;
+  color: #66756b;
+  background: #f8fbf8;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.leave-dialog-close:hover,
+.leave-dialog-close:focus-visible {
+  border-color: #86b991;
+  color: #2c7345;
+}
 .leave-empty { padding: 48px 20px !important; text-align: center; }
 .leave-empty strong,
 .leave-empty span { display: block; }

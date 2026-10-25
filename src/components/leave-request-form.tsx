@@ -15,7 +15,7 @@ function workingDays(start: string, end: string): number {
   return count;
 }
 
-export function LeaveRequestForm() {
+export function LeaveRequestForm({ onSuccess }: { onSuccess?: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,6 +38,7 @@ export function LeaveRequestForm() {
       setStart("");
       setEnd("");
       (document.getElementById("leave-request-form") as HTMLFormElement | null)?.reset();
+      onSuccess?.();
     } else setError(result.message);
     setIsSubmitting(false);
   }
