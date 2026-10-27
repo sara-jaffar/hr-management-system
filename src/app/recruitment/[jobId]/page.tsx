@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
+import { CandidateActions } from "@/components/candidate-actions";
 import { CvUploadPanel } from "@/components/cv-upload-panel";
+import { JobActions } from "@/components/job-actions";
 import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
 import { getJobDetail } from "@/lib/recruitment-queries";
@@ -35,7 +37,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
         <div className="page-content workflow-page">
           <div className="workflow-heading">
             <div>
-              <p className="eyebrow">JOB</p>
+              <p className="eyebrow">JOB{job.status === "CLOSED" ? " · CLOSED" : ""}</p>
               <h1>{job.title}</h1>
               {job.description ? <p className="page-subtitle">{job.description}</p> : null}
               <div className="chip-row">
@@ -44,9 +46,14 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
                 <span className="chip chip-soft">{job.minYears}+ years</span>
               </div>
             </div>
+            {canManage ? <JobActions job={job} /> : null}
           </div>
 
-          {canManage ? <CvUploadPanel focusJobId={job.id} /> : null}
+          {job.status === "CLOSED" ? (
+            <p className="closed-note">This job is closed. New uploads are not matched against it. Reopen it to accept CVs again.</p>
+          ) : canManage ? (
+            <CvUploadPanel focusJobId={job.id} />
+          ) : null}
 
           <section className="panel workflow-table-panel">
             <div className="workflow-table-toolbar">
@@ -59,7 +66,10 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
             <div className="table-scroll">
               <table className="directory-table">
                 <thead>
-                  <tr><th>#</th><th>Candidate</th><th>Match</th><th>Matched skills</th><th>Missing</th><th>Experience</th><th>Summary</th></tr>
+                  <tr>
+                    <th>#</th><th>Candidate</th><th>Match</th><th>Matched skills</th>
+                    <th>Missing</th><th>Experience</th><th>Summary</th><th>CV</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {job.rows.map((row, index) => {
@@ -79,11 +89,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
                         <td><div className="chip-row">{row.missing.map((s) => <span className="chip chip-missing" key={s}>{s}</span>)}</div></td>
                         <td className="tabular">{row.years} yrs</td>
                         <td><span className="reason-truncate" title={row.summary}>{row.summary}</span></td>
+                        <td><CandidateActions candidateId={row.candidateId} hasFile={row.hasFile} canManage={canManage} /></td>
                       </tr>
                     );
                   })}
                   {job.rows.length === 0 ? (
-                    <tr><td className="leave-empty" colSpan={7}><strong>No candidates yet</strong><span>Upload CVs above to see ranked matches.</span></td></tr>
+                    <tr><td className="leave-empty" colSpan={8}><strong>No candidates yet</strong><span>Upload CVs above to see ranked matches.</span></td></tr>
                   ) : null}
                 </tbody>
               </table>

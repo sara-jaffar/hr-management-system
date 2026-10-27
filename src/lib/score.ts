@@ -45,7 +45,7 @@ export function scoreMatch(
 
   const reqRatio = job.requiredSkills.length ? matched.length / job.requiredSkills.length : 1;
   const niceRatio = job.niceToHave.length ? niceMatched.length / job.niceToHave.length : 1;
-  const expRatio = Math.min(cv.totalExperienceYears / Math.max(job.minYears, 1), 1);
+  const expRatio = job.minYears <= 0 ? 1 : Math.min(cv.totalExperienceYears / job.minYears, 1);
 
   const score = Math.round((reqRatio * 0.6 + expRatio * 0.25 + niceRatio * 0.15) * 100);
   return { score, matched, missing, niceMatched };

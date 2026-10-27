@@ -15,7 +15,12 @@ const MAX_BYTES = 5 * 1024 * 1024;
 function failure(err: unknown): { ok: false; message: string } {
   if (err instanceof AuthorizationError) return { ok: false, message: err.message };
   // requireSession() uses redirect(), which works by throwing. Never swallow it.
-  if (typeof err === "object" && err && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) {
+  if (
+    typeof err === "object" &&
+    err &&
+    "digest" in err &&
+    String((err as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")
+  ) {
     throw err;
   }
   console.error("[recruitment]", err);
@@ -37,38 +42,135 @@ const jobSchema = z.object({
   minYears: z.coerce.number().int().min(0).max(40),
 });
 
+type JobValues = {
+  title: string;
+  description: string | null;
+  minYears: number;
+  requiredSkills: string[];
+  niceToHave: string[];
+};
+
+function parseJobForm(formData: FormData): ActionResult<JobValues> {
+  const parsed = jobSchema.safeParse({
+    title: formData.get("title"),
+    description: formData.get("description") || undefined,
+    minYears: formData.get("minYears") || 0,
+  });
+  const requiredSkills = parseSkills(formData.get("requiredSkills"));
+  const niceToHave = parseSkills(formData.get("niceToHave"));
+  if (!parsed.success || requiredSkills.length === 0) {
+    return { ok: false, message: "Enter a title and at least one required skill." };
+  }
+  return {
+    ok: true,
+    data: {
+      title: parsed.data.title,
+      description: parsed.data.description ?? null,
+      minYears: parsed.data.minYears,
+      requiredSkills,
+      niceToHave,
+    },
+  };
+}
+
+// Re-score every candidate against one job. Plain code, no AI calls.
+async function rescoreJob(job: {
+  id: string;
+  requiredSkills: unknown;
+  niceToHave: unknown;
+  minYears: number;
+}) {
+  const requiredSkills = asStrings(job.requiredSkills);
+  const niceToHave = asStrings(job.niceToHave);
+  const candidates = await prisma.candidate.findMany({ select: { id: true, extracted: true } });
+
+  await prisma.$transaction([
+    prisma.jobMatch.deleteMany({ where: { jobId: job.id } }),
+    prisma.jobMatch.createMany({
+      data: candidates.map((c) => {
+        const r = scoreMatch(toCv(c.extracted), { requiredSkills, niceToHave, minYears: job.minYears });
+        return {
+          jobId: job.id,
+          candidateId: c.id,
+          score: r.score,
+          matched: r.matched,
+          missing: r.missing,
+          niceMatched: r.niceMatched,
+        };
+      }),
+    }),
+  ]);
+}
+
 export async function createJob(formData: FormData): Promise<ActionResult<{ id: string }>> {
   try {
     const session = await requirePermission("recruitment:manage");
-    const parsed = jobSchema.safeParse({
-      title: formData.get("title"),
-      description: formData.get("description") || undefined,
-      minYears: formData.get("minYears") || 0,
-    });
-    const requiredSkills = parseSkills(formData.get("requiredSkills"));
-    const niceToHave = parseSkills(formData.get("niceToHave"));
-    if (!parsed.success || requiredSkills.length === 0) {
-      return { ok: false, message: "Enter a title and at least one required skill." };
-    }
+    const parsed = parseJobForm(formData);
+    if (!parsed.ok) return parsed;
 
     const job = await prisma.jobPosting.create({
-      data: { ...parsed.data, requiredSkills, niceToHave, createdById: session.user.id },
+      data: { ...parsed.data, createdById: session.user.id },
     });
-
-    // Score every existing candidate against the new job. No AI calls.
-    const candidates = await prisma.candidate.findMany({ select: { id: true, extracted: true } });
-    if (candidates.length > 0) {
-      await prisma.jobMatch.createMany({
-        skipDuplicates: true,
-        data: candidates.map((c) => {
-          const r = scoreMatch(toCv(c.extracted), { requiredSkills, niceToHave, minYears: job.minYears });
-          return { jobId: job.id, candidateId: c.id, score: r.score, matched: r.matched, missing: r.missing, niceMatched: r.niceMatched };
-        }),
-      });
-    }
+    await rescoreJob(job);
 
     revalidatePath("/recruitment", "layout");
     return { ok: true, data: { id: job.id } };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function updateJob(jobId: string, formData: FormData): Promise<ActionResult<{ id: string }>> {
+  try {
+    await requirePermission("recruitment:manage");
+    const parsed = parseJobForm(formData);
+    if (!parsed.ok) return parsed;
+
+    const job = await prisma.jobPosting.update({ where: { id: jobId }, data: parsed.data });
+    await rescoreJob(job);
+
+    revalidatePath("/recruitment", "layout");
+    return { ok: true, data: { id: job.id } };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function setJobStatus(jobId: string, status: "OPEN" | "CLOSED"): Promise<ActionResult<null>> {
+  try {
+    await requirePermission("recruitment:manage");
+    const parsed = z.enum(["OPEN", "CLOSED"]).safeParse(status);
+    if (!parsed.success) return { ok: false, message: "Invalid status." };
+
+    const job = await prisma.jobPosting.update({ where: { id: jobId }, data: { status: parsed.data } });
+    // CVs uploaded while the job was closed were not matched to it.
+    if (parsed.data === "OPEN") await rescoreJob(job);
+
+    revalidatePath("/recruitment", "layout");
+    return { ok: true, data: null };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function deleteJob(jobId: string): Promise<ActionResult<null>> {
+  try {
+    await requirePermission("recruitment:manage");
+    await prisma.jobPosting.delete({ where: { id: jobId } });
+    revalidatePath("/recruitment", "layout");
+    return { ok: true, data: null };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function deleteCandidate(candidateId: string): Promise<ActionResult<null>> {
+  try {
+    await requirePermission("recruitment:manage");
+    // Matches and the stored PDF are removed by the cascade rules in the schema.
+    await prisma.candidate.delete({ where: { id: candidateId } });
+    revalidatePath("/recruitment", "layout");
+    return { ok: true, data: null };
   } catch (err) {
     return failure(err);
   }
@@ -108,6 +210,17 @@ export async function analyzeCv(formData: FormData): Promise<
           summary: extracted.summary,
           uploadedById: session.user.id,
         },
+      });
+    }
+
+    // Store the PDF. Also fills the gap for candidates analyzed before file storage existed.
+    const stored = await prisma.candidateFile.findUnique({
+      where: { candidateId: candidate.id },
+      select: { candidateId: true },
+    });
+    if (!stored) {
+      await prisma.candidateFile.create({
+        data: { candidateId: candidate.id, data: new Uint8Array(buffer), sizeBytes: buffer.length },
       });
     }
 

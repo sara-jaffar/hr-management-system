@@ -6,6 +6,7 @@ import { asStrings, toCv } from "@/lib/score";
 export type JobSummary = {
   id: string;
   title: string;
+  status: "OPEN" | "CLOSED";
   minYears: number;
   requiredSkills: string[];
   candidateCount: number;
@@ -24,6 +25,7 @@ export async function listJobs(): Promise<JobSummary[]> {
   return jobs.map((j) => ({
     id: j.id,
     title: j.title,
+    status: j.status,
     minYears: j.minYears,
     requiredSkills: asStrings(j.requiredSkills),
     candidateCount: j._count.matches,
@@ -35,6 +37,7 @@ export type JobDetail = {
   id: string;
   title: string;
   description: string | null;
+  status: "OPEN" | "CLOSED";
   minYears: number;
   requiredSkills: string[];
   niceToHave: string[];
@@ -46,6 +49,7 @@ export type JobDetail = {
     score: number;
     matched: string[];
     missing: string[];
+    hasFile: boolean;
   }[];
 };
 
@@ -56,7 +60,17 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
     include: {
       matches: {
         orderBy: { score: "desc" },
-        include: { candidate: { select: { id: true, fileName: true, summary: true, extracted: true } } },
+        include: {
+          candidate: {
+            select: {
+              id: true,
+              fileName: true,
+              summary: true,
+              extracted: true,
+              file: { select: { candidateId: true } },
+            },
+          },
+        },
       },
     },
   });
@@ -65,6 +79,7 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
     id: job.id,
     title: job.title,
     description: job.description,
+    status: job.status,
     minYears: job.minYears,
     requiredSkills: asStrings(job.requiredSkills),
     niceToHave: asStrings(job.niceToHave),
@@ -76,6 +91,7 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
       score: m.score,
       matched: asStrings(m.matched),
       missing: asStrings(m.missing),
+      hasFile: m.candidate.file !== null,
     })),
   };
 }

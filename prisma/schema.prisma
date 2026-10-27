@@ -424,6 +424,15 @@ model Candidate {
   uploadedById String
   createdAt    DateTime   @default(now())
   matches      JobMatch[]
+  file         CandidateFile?
+}
+
+model CandidateFile {
+  candidateId String    @id
+  data        Bytes
+  sizeBytes   Int
+  createdAt   DateTime  @default(now())
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
 }
 
 model JobMatch {
