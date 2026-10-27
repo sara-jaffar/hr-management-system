@@ -395,3 +395,49 @@ model PayrollReversal {
 
   @@index([payslipId, createdAt])
 }
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
+model JobPosting {
+  id             String     @id @default(cuid())
+  title          String
+  description    String?
+  requiredSkills Json
+  niceToHave     Json
+  minYears       Int        @default(0)
+  status         JobStatus  @default(OPEN)
+  createdById    String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  matches        JobMatch[]
+}
+
+model Candidate {
+  id           String     @id @default(cuid())
+  fileHash     String     @unique
+  fileName     String
+  extracted    Json
+  summary      String
+  uploadedById String
+  createdAt    DateTime   @default(now())
+  matches      JobMatch[]
+}
+
+model JobMatch {
+  id          String     @id @default(cuid())
+  jobId       String
+  candidateId String
+  score       Int
+  matched     Json
+  missing     Json
+  niceMatched Json
+  createdAt   DateTime   @default(now())
+  job         JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate   Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, candidateId])
+  @@index([jobId, score])
+}

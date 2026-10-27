@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
+    serverActions: {
+      bodySizeLimit: 6 * 1024 * 1024,
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

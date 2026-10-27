@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Briefcase,
   CalendarDays,
   ChevronDown,
   CircleHelp,
@@ -18,7 +19,7 @@ import { getLeaveInboxCount } from "@/app/actions/leave";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees" | "attendance" | "leave" | "payroll";
+  activePage: "overview" | "employees" | "attendance" | "leave" | "payroll" | "recruitment";
 };
 
 const navigation: readonly {
@@ -33,6 +34,7 @@ const navigation: readonly {
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
+  { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
   { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
 ];
 
