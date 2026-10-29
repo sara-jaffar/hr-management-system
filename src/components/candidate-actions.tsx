@@ -2,46 +2,78 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deleteCandidate } from "@/app/actions/recruitment";
+import { deleteCandidate, reanalyzeCandidate } from "@/app/actions/recruitment";
 
-type Props = { candidateId: string; hasFile: boolean; canManage: boolean };
+type Props = {
+  candidateId: string;
+  name: string;
+  hasFile: boolean;
+  canManage: boolean;
+  needsReanalysis?: boolean;
+  compact?: boolean;
+  afterDeleteHref?: string;
+};
 
-export function CandidateActions({ candidateId, hasFile, canManage }: Props) {
+export function CandidateActions({
+  candidateId,
+  name,
+  hasFile,
+  canManage,
+  needsReanalysis = false,
+  compact = false,
+  afterDeleteHref,
+}: Props) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  function reanalyze() {
+    setMessage(null);
+    startTransition(async () => {
+      const result = await reanalyzeCandidate(candidateId);
+      if (!result.ok) setMessage(result.message);
+      else router.refresh();
+    });
+  }
+
   function remove() {
-    if (!window.confirm("Delete this candidate and their stored CV? This cannot be undone.")) return;
+    if (!window.confirm(`Delete ${name} and their stored CV? This cannot be undone.`)) return;
+    setMessage(null);
     startTransition(async () => {
       const result = await deleteCandidate(candidateId);
-      if (!result.ok) setError(result.message);
+      if (!result.ok) setMessage(result.message);
+      else if (afterDeleteHref) router.push(afterDeleteHref);
       else router.refresh();
     });
   }
 
   return (
-    <div className="admin-row-actions">
+    <div className="cv-actions">
       {hasFile ? (
         <>
-          <a className="table-action-link" href={`/recruitment/cv/${candidateId}`} target="_blank" rel="noopener noreferrer">
+          <a className="cv-link" href={`/recruitment/cv/${candidateId}`} target="_blank" rel="noopener noreferrer" aria-label={`Open CV for ${name} in a new tab`}>
             Open
           </a>
-          <a className="table-action-link" href={`/recruitment/cv/${candidateId}?download=1`}>
+          <a className="cv-link" href={`/recruitment/cv/${candidateId}?download=1`} aria-label={`Download CV for ${name}`}>
             Download
           </a>
         </>
       ) : (
-        <span className="action-reason" title="Uploaded before file storage existed. Upload it again to store it.">
-          No file stored
-        </span>
+        <span className="cv-muted">No file stored</span>
       )}
-      {canManage ? (
-        <button className="table-action-danger" type="button" disabled={pending} onClick={remove}>
-          {pending ? "Deleting..." : "Delete"}
-        </button>
+      {!compact && canManage ? (
+        <>
+          {hasFile ? (
+            <button className="secondary-button" type="button" disabled={pending} onClick={reanalyze}>
+              {pending ? "Working..." : needsReanalysis ? "Upgrade analysis" : "Re-analyze"}
+            </button>
+          ) : null}
+          <button className="danger-button" type="button" disabled={pending} onClick={remove}>
+            Delete
+          </button>
+        </>
       ) : null}
-      {error ? <span className="admin-inline-error">{error}</span> : null}
+      <span className="cv-message" role="status">{message}</span>
     </div>
   );
 }
