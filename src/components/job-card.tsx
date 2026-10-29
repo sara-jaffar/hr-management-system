@@ -8,7 +8,9 @@ export function JobCard({ job }: { job: JobSummary }) {
   return (
     <Link className="job-card" href={`/recruitment/${job.id}`}>
       <div>
-        <h3>{job.title}</h3>
+        <h3>
+          {job.title} {job.status === "CLOSED" ? <span className="chip chip-soft">Closed</span> : null}
+        </h3>
         <small>{job.minYears > 0 ? `${job.minYears}+ years experience` : "Any experience level"}</small>
       </div>
       <div className="chip-row">

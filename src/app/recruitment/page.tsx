@@ -6,6 +6,7 @@ import { JobFormDialog } from "@/components/job-form-dialog";
 import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
 import { listJobs } from "@/lib/recruitment-queries";
+import { RefreshMatchesButton } from "@/components/refresh-matches-button";
 
 export const instant = false;
 
@@ -28,7 +29,12 @@ export default async function RecruitmentPage() {
               <h1>Jobs</h1>
               <p className="page-subtitle">Post openings, upload CVs, and see how well each candidate matches.</p>
             </div>
-            {canManage ? <JobFormDialog /> : null}
+              {canManage ? (
+                <div className="job-actions">
+                  <RefreshMatchesButton />
+                  <JobFormDialog />
+                </div>
+              ) : null}
           </div>
 
           {canManage ? <CvUploadPanel /> : null}
