@@ -922,17 +922,22 @@ th:last-child, td:last-child { padding-right: 20px; }
 /* detail page (current markup, until the redesign) */
 .department-detail-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; margin-top: 24px; }
 .department-settings-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.department-settings-control > .department-row-actions { margin-left: 4px; }
+.manager-edit-control { display: contents; }
+.manager-edit-panel { display: grid; grid-column: 1 / -1; gap: 14px; margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--ds-line); }
+.manager-edit-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.manager-edit-panel-heading > div { display: grid; gap: 4px; }
+.manager-edit-panel-heading span { color: var(--ds-ink-3); font-size: 13px; }
+.manager-edit-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .detail-card-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.danger-icon-button { color: var(--ds-danger); background: var(--ds-danger-soft); border-color: transparent; }
-.danger-icon-button:hover { color: var(--ds-danger); background: #f9d9d4; }
 .department-delete-control { display: grid; justify-items: end; gap: 6px; }
+.department-delete-button { display: inline-flex; align-items: center; gap: 8px; }
 .add-employee-modal { width: min(100%, 620px); max-height: min(92vh, 760px); overflow-y: auto; }
 .add-employee-filters { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 10px; margin-top: 22px; }
 .employee-picker-list { display: grid; gap: 8px; max-height: 280px; margin-top: 14px; overflow-y: auto; padding-right: 4px; }
 .employee-picker-option { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; color: var(--ds-ink); text-align: left; background: var(--ds-surface-2); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); }
 .employee-picker-option:hover, .employee-picker-option.selected { background: var(--ds-accent-soft); border-color: var(--ds-accent); }
 .employee-picker-option > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.employee-picker-option > .employee-role-badge { display: inline-flex; flex: 0 0 auto; margin-left: auto; }
 .employee-picker-option strong, .employee-picker-option small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .employee-picker-option small { color: var(--ds-ink-3); }
 .department-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
@@ -953,6 +958,8 @@ th:last-child, td:last-child { padding-right: 20px; }
 .employee-detail-copy { display: grid; gap: 3px; min-width: 0; }
 .employee-detail-copy strong { font-size: 15px; }
 .employee-detail-copy span, .employee-detail-copy small { overflow: hidden; color: var(--ds-ink-3); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.employee-role-badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 9px; color: var(--ds-ink-2); background: var(--ds-surface); border: 1px solid var(--ds-line-strong); border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.employee-role-badge.manager { color: var(--ds-accent); background: var(--ds-accent-soft); border-color: #cfe0d4; }
 .assignment-status { padding: 4px 10px; color: var(--ds-warn); background: var(--ds-warn-soft); border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .assignment-status.assigned { color: #1f6a43; background: #e2f3e8; }
 .empty-team-card { display: grid; justify-items: center; gap: 8px; padding: 36px 20px; color: var(--ds-ink-3); text-align: center; border: 1px dashed var(--ds-line-strong); border-radius: var(--ds-radius); }

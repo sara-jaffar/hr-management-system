@@ -67,7 +67,7 @@ export function DepartmentEmployeeAssignment({ departmentId, employees, position
               <select aria-label="Filter by role" className="ds-select" onChange={(event) => setRole(event.target.value as typeof role)} value={role}><option value="ALL">All roles</option><option value="EMPLOYEE">Employee</option><option value="MANAGER">Manager</option></select>
             </div>
             <div className="employee-picker-list">
-              {filteredEmployees.map((employee) => <button className={`employee-picker-option${selectedEmployee === employee.id ? " selected" : ""}`} key={employee.id} onClick={() => setSelectedEmployee(employee.id)} type="button"><span className="employee-detail-avatar">{employee.name.slice(0, 1).toUpperCase()}</span><span><strong>{employee.name}</strong><small>{employee.email} · {employee.role === "MANAGER" ? "Manager" : "Employee"}</small></span></button>)}
+              {filteredEmployees.map((employee) => <button className={`employee-picker-option${selectedEmployee === employee.id ? " selected" : ""}`} key={employee.id} onClick={() => setSelectedEmployee(employee.id)} type="button"><span className="employee-detail-avatar">{employee.name.slice(0, 1).toUpperCase()}</span><span><strong>{employee.name}</strong><small>{employee.email}</small></span><span className={`employee-role-badge ${employee.role === "MANAGER" ? "manager" : ""}`}>{employee.role === "MANAGER" ? "Manager" : "Employee"}</span></button>)}
               {!filteredEmployees.length ? <p className="empty-team-card">No employees match your search.</p> : null}
             </div>
             <form action={submit} className="dpt-form">

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { deleteDepartment, updateDepartment } from "@/app/actions/departments";
 
 type Props = {
@@ -40,13 +41,14 @@ export function DepartmentEditForm({ department, managers }: Props) {
   return (
     <div className="manager-edit-control">
       {isEditing ? (
-        <form className="admin-form" onSubmit={save}>
-          <label className="auth-field">Department manager<select defaultValue={department.managerId ?? ""} name="managerId"><option value="">No manager</option>{managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.label}</option>)}</select></label>
-          <div className="department-row-actions"><button className="auth-submit" disabled={pending} type="submit">{pending ? "Saving..." : "Save changes"}</button><button className="secondary-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">Cancel</button></div>
+        <form className="manager-edit-panel" onSubmit={save}>
+          <div className="manager-edit-panel-heading"><div><strong>Change department manager</strong><span>All active employees will report to the selected manager.</span></div><button aria-label="Close manager editor" className="icon-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">×</button></div>
+          <label className="auth-field">Department manager<select defaultValue={department.managerId ?? ""} name="managerId"><option value="">No manager assigned</option>{managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.label}</option>)}</select></label>
+          <div className="manager-edit-actions"><button className="auth-submit" disabled={pending} type="submit">{pending ? "Saving..." : "Save manager"}</button><button className="secondary-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">Cancel</button></div>
           {error ? <p className="auth-form-error" role="alert">{error}</p> : null}
         </form>
       ) : (
-        <button aria-label="Edit department manager" className="icon-button" onClick={() => setIsEditing(true)} title="Edit department manager" type="button">✎</button>
+        <button aria-label="Edit department manager" className="icon-button" onClick={() => setIsEditing(true)} title="Edit department manager" type="button"><Pencil size={16} strokeWidth={2} /></button>
       )}
       {!isEditing && error ? <p className="auth-form-error" role="alert">{error}</p> : null}
     </div>
@@ -72,7 +74,7 @@ export function DepartmentDeleteButton({ departmentId }: { departmentId: string 
 
   return (
     <div className="department-delete-control">
-      <button aria-label="Delete department" className="icon-button danger-icon-button" disabled={pending} onClick={() => void remove()} title="Delete department" type="button">🗑</button>
+      <button className="danger-button department-delete-button" disabled={pending} onClick={() => void remove()} type="button"><Trash2 size={16} strokeWidth={2} />{pending ? "Deleting..." : "Delete department"}</button>
       {error ? <p className="auth-form-error" role="alert">{error}</p> : null}
     </div>
   );

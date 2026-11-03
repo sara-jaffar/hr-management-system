@@ -224,7 +224,7 @@ export function DepartmentManagement({ departments, managers }: Props) {
                     const leads = taken.get(manager.id);
                     return (
                       <option disabled={Boolean(leads)} key={manager.id} value={manager.id}>
-                        {manager.label}{leads ? ` (leads ${leads})` : ""}
+                        {manager.label}{leads ? ` — Assigned to ${leads}` : " — Available"}
                       </option>
                     );
                   })}
