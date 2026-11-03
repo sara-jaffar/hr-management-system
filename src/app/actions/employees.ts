@@ -220,6 +220,7 @@ export async function updateEmployee(input: unknown) {
   const manager = managerId
     ? await prisma.employee.findFirst({ where: { id: managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
     : null;
+  const effectiveManager = manager?.id === target.id ? null : manager;
   if (!department || !position || position.departmentId !== department.id || (managerId && !manager)) {
     throw new Error("Unable to update this employee.");
   }
@@ -233,7 +234,7 @@ export async function updateEmployee(input: unknown) {
       data: {
         departmentId: department.id,
         positionId: position.id,
-        managerId: manager?.id ?? null,
+        managerId: effectiveManager?.id ?? null,
         status: parsed.data.status,
         startDate: new Date(`${parsed.data.startDate}T00:00:00.000Z`),
         phone: parsed.data.phone ?? null,

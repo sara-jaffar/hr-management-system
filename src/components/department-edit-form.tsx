@@ -50,7 +50,7 @@ export function DepartmentEditForm({ department, managers }: Props) {
   }
 
   return (
-    <div className="manager-edit-control">
+    <div className="department-settings-control">
       {isEditing ? (
         <form className="admin-form" onSubmit={save}>
           <label className="auth-field">Department manager<select defaultValue={department.managerId ?? ""} name="managerId"><option value="">No manager</option>{managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.label}</option>)}</select></label>
@@ -59,7 +59,6 @@ export function DepartmentEditForm({ department, managers }: Props) {
         </form>
       ) : (
         <div className="workflow-table-toolbar">
-          <div><h2>Department settings</h2><p>Manage the department manager from the manager card.</p></div>
           <button aria-label="Edit department manager" className="icon-button" onClick={() => setIsEditing(true)} title="Edit department manager" type="button">✎</button>
         </div>
       )}

@@ -921,6 +921,16 @@ th:last-child, td:last-child { padding-right: 20px; }
 
 /* detail page (current markup, until the redesign) */
 .department-detail-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; margin-top: 24px; }
+.department-settings-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.department-settings-control > .department-row-actions { margin-left: 4px; }
+.add-employee-modal { width: min(100%, 620px); max-height: min(92vh, 760px); overflow-y: auto; }
+.add-employee-filters { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 10px; margin-top: 22px; }
+.employee-picker-list { display: grid; gap: 8px; max-height: 280px; margin-top: 14px; overflow-y: auto; padding-right: 4px; }
+.employee-picker-option { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; color: var(--ds-ink); text-align: left; background: var(--ds-surface-2); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); }
+.employee-picker-option:hover, .employee-picker-option.selected { background: var(--ds-accent-soft); border-color: var(--ds-accent); }
+.employee-picker-option > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.employee-picker-option strong, .employee-picker-option small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.employee-picker-option small { color: var(--ds-ink-3); }
 .department-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 .department-detail-panel { display: grid; align-content: start; gap: 12px; min-height: 180px; padding: 24px; }
 .department-detail-panel h2 { font-size: 21px; }
