@@ -274,6 +274,15 @@ async function main(): Promise<void> {
       employeeIds.set(account.userId, employee.id);
     }
 
+    await transaction.department.update({
+      where: { name: "Engineering" },
+      data: { managerId: employeeIds.get("seed-role-manager") },
+    });
+    await transaction.department.update({
+      where: { name: "Customer Success" },
+      data: { managerId: employeeIds.get("seed-role-manager-2") },
+    });
+
     const salariesInBhd: Record<string, { id: string; amount: number }> = {
       "seed-role-superadmin": { id: "00000000-0000-4000-8000-000000000101", amount: 3200000 },
       "seed-role-hr": { id: "00000000-0000-4000-8000-000000000102", amount: 2200000 },

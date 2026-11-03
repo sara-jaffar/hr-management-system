@@ -35,6 +35,8 @@ enum AuditAction {
   EMPLOYEE_CREATED
   EMPLOYEE_UPDATED
   EMPLOYEE_DEACTIVATED
+  DEPARTMENT_CREATED
+  DEPARTMENT_UPDATED
   ATTENDANCE_CORRECTED
   PAYROLL_RUN_CREATED
   PAYROLL_RUN_FINALIZED
@@ -213,11 +215,13 @@ model Department {
   id          String     @id @default(uuid()) @db.Uuid
   name        String     @unique
   description String?
+  managerId   String?    @unique @db.Uuid
   createdById String?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   deletedAt   DateTime?
   createdBy   User?      @relation("DepartmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  manager     Employee?  @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
   employees   Employee[]
   positions   Position[]
 
@@ -257,6 +261,7 @@ model Employee {
   position          Position           @relation(fields: [positionId], references: [id], onDelete: Restrict)
   manager           Employee?          @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
   directReports     Employee[]         @relation("EmployeeManager")
+  managedDepartment Department?        @relation("DepartmentManager")
   attendanceRecords AttendanceRecord[]
   salaryStructures  SalaryStructure[]
   payslips          Payslip[]

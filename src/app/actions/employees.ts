@@ -173,7 +173,7 @@ export async function createEmployee(input: unknown) {
     prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
     parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
+      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
       : Promise.resolve(null),
   ]);
 
@@ -215,7 +215,7 @@ export async function updateEmployee(input: unknown) {
     prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
     parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
+      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
       : Promise.resolve(null),
   ]);
   if (!department || !position || position.departmentId !== department.id || (parsed.data.managerId && !manager)) {

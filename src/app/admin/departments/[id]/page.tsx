@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppSidebar } from "@/components/app-sidebar";
+import { DepartmentEditForm } from "@/components/department-edit-form";
+import { DepartmentEmployeeAssignment } from "@/components/department-employee-assignment";
+import { requireRole } from "@/lib/auth-authorization";
+import { prisma } from "@/lib/prisma";
+
+export const instant = false;
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function DepartmentDetailPage({ params }: Props) {
+  await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
+  const { id } = await params;
+  const [department, availableEmployees, positions, managers] = await Promise.all([
+    prisma.department.findFirst({
+    where: { id, deletedAt: null },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      managerId: true,
+      manager: { select: { id: true, user: { select: { name: true, email: true } } } },
+      employees: {
+        where: { deletedAt: null },
+        select: { id: true, user: { select: { name: true, email: true } }, position: { select: { title: true } }, managerId: true },
+        orderBy: { user: { name: "asc" } },
+      },
+    },
+    }),
+    prisma.employee.findMany({
+      where: { deletedAt: null, status: "ACTIVE" },
+      select: { id: true, departmentId: true, user: { select: { name: true, email: true } } },
+      orderBy: { user: { name: "asc" } },
+    }),
+    prisma.position.findMany({
+      where: { departmentId: id, deletedAt: null },
+      select: { id: true, title: true },
+      orderBy: { title: "asc" },
+    }),
+    prisma.employee.findMany({
+      where: { deletedAt: null, status: "ACTIVE", user: { role: "MANAGER", status: "ACTIVE" } },
+      select: { id: true, user: { select: { name: true } } },
+      orderBy: { user: { name: "asc" } },
+    }),
+  ]);
+  if (!department) notFound();
+
+  return (
+    <main className="app-shell">
+      <AppSidebar activePage="departments" />
+      <section className="main-area">
+        <header className="topbar"><div className="breadcrumbs"><Link href="/admin/departments">Departments</Link><span className="breadcrumb-divider">/</span><strong>{department.name}</strong></div></header>
+        <div className="page-content workflow-page">
+          <Link className="text-link" href="/admin/departments">← Back to departments</Link>
+          <div className="workflow-heading department-detail-heading"><div><p className="eyebrow">DEPARTMENT</p><h1>{department.name}</h1><p className="page-subtitle">{department.description || "No description added."}</p></div></div>
+          <div className="department-detail-grid">
+            <section className="panel department-detail-panel manager-card"><div className="detail-card-heading"><p className="eyebrow">MANAGER</p><span className="detail-card-icon">M</span></div>{department.manager ? <><h2>{department.manager.user.name}</h2><p>{department.manager.user.email}</p><Link className="table-action-link" href={`/admin/people/${department.manager.id}/edit`}>Edit manager assignment</Link></> : <><h2>No manager assigned</h2><p>Assign a manager from the department management page.</p><Link className="table-action-link" href="/admin/departments">Assign manager →</Link></>}</section>
+            <section className="panel department-detail-panel team-summary-card"><div className="detail-card-heading"><p className="eyebrow">TEAM</p><span className="detail-card-icon">{department.employees.length}</span></div><h2>{department.employees.length} employees</h2><p>{department.employees.length ? "Employees assigned to this department." : "Select existing employees below to build this team."}</p></section>
+          </div>
+          <DepartmentEditForm department={{ id: department.id, name: department.name, description: department.description, managerId: department.manager?.id ?? null }} managers={managers.map((manager) => ({ id: manager.id, label: manager.user.name }))} />
+          <section className="panel employee-list-panel"><div className="workflow-table-toolbar"><div><h2>Employees</h2><p>Employees assigned to {department.name}.</p></div><DepartmentEmployeeAssignment departmentId={department.id} employees={availableEmployees.filter((employee) => employee.departmentId !== department.id).map((employee) => ({ id: employee.id, label: `${employee.user.name} (${employee.user.email})` }))} positions={positions.map((position) => ({ id: position.id, label: position.title }))} /></div><div className="employee-card-list">{department.employees.map((employee) => <article className="employee-detail-card" key={employee.id}><span className="employee-detail-avatar">{employee.user.name.slice(0, 1).toUpperCase()}</span><div className="employee-detail-copy"><strong>{employee.user.name}</strong><span>{employee.position.title}</span><small>{employee.user.email}</small></div><span className={`assignment-status${employee.managerId ? " assigned" : ""}`}>{employee.managerId ? "Assigned" : "Needs manager"}</span><Link className="table-action-link" href={`/admin/people/${employee.id}/edit`}>Edit</Link></article>)}{department.employees.length === 0 ? <div className="empty-team-card"><strong>No employees assigned yet</strong><span>Select an existing employee above to assign them to this department.</span></div> : null}</div></section>
+        </div>
+      </section>
+    </main>
+  );
+}

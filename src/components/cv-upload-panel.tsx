@@ -117,10 +117,6 @@ export function CvUploadPanel({ focusJobId }: { focusJobId?: string }) {
         <strong>{busy ? "Analyzing CVs..." : "Choose CVs or drop them here"}</strong>
         <span>PDF only, up to 5MB each and {MAX_FILES} files at a time. Each CV is matched against all open jobs.</span>
       </label>
-
-      <p className="upload-hint">
-        Free Gemini tier: Google may use uploads to improve its models. Use sample CVs only until billing is enabled.
-      </p>
       {notice ? <p className="upload-hint" role="note">{notice}</p> : null}
 
       <p className="sr-only" role="status" aria-live="polite">{statusText}</p>
