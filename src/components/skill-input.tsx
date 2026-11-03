@@ -8,28 +8,41 @@ type SkillInputProps = {
   placeholder?: string;
   initial?: string[];
   hint?: string;
+  onChange?: (items: string[]) => void;
+  maxItems?: number;
+  maxLength?: number;
 };
 
 const SPLIT = /[,،;\n]/;
 
-export function SkillInput({ name, label, placeholder, initial = [], hint }: SkillInputProps) {
+export function SkillInput({
+  name,
+  label,
+  placeholder,
+  initial = [],
+  hint,
+  onChange,
+  maxItems = 30,
+  maxLength = 60,
+}: SkillInputProps) {
   const [skills, setSkills] = useState<string[]>(initial);
   const [draft, setDraft] = useState("");
 
+  function commit(next: string[]) {
+    setSkills(next);
+    onChange?.(next);
+  }
+
   function add(raw: string) {
-    const parts = raw.split(SPLIT).map((s) => s.trim()).filter(Boolean);
-    if (parts.length === 0) {
-      setDraft("");
-      return;
-    }
-    setSkills((prev) => {
-      const next = [...prev];
-      for (const part of parts) {
-        if (!next.some((s) => s.toLowerCase() === part.toLowerCase())) next.push(part.slice(0, 60));
-      }
-      return next.slice(0, 30);
-    });
     setDraft("");
+    const parts = raw.split(SPLIT).map((s) => s.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+
+    const next = [...skills];
+    for (const part of parts) {
+      if (!next.some((s) => s.toLowerCase() === part.toLowerCase())) next.push(part.slice(0, maxLength));
+    }
+    commit(next.slice(0, maxItems));
   }
 
   return (
@@ -42,7 +55,7 @@ export function SkillInput({ name, label, placeholder, initial = [], hint }: Ski
             <button
               type="button"
               aria-label={`Remove ${skill}`}
-              onClick={() => setSkills((prev) => prev.filter((s) => s !== skill))}
+              onClick={() => commit(skills.filter((s) => s !== skill))}
             >
               ×
             </button>
@@ -62,7 +75,7 @@ export function SkillInput({ name, label, placeholder, initial = [], hint }: Ski
               e.preventDefault();
               add(draft);
             } else if (e.key === "Backspace" && draft === "" && skills.length > 0) {
-              setSkills((prev) => prev.slice(0, -1));
+              commit(skills.slice(0, -1));
             }
           }}
           onBlur={() => add(draft)}

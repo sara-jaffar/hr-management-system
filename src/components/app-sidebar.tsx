@@ -4,11 +4,13 @@ import Link from "next/link";
 import {
   ArrowRight,
   Briefcase,
+  Building2,
   CalendarDays,
   ChevronDown,
   CircleHelp,
   Clock3,
   LayoutDashboard,
+  User,
   Users,
   Wallet,
 } from "lucide-react";
@@ -19,7 +21,7 @@ import { getLeaveInboxCount } from "@/app/actions/leave";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees" | "attendance" | "leave" | "payroll" | "recruitment";
+  activePage: "overview" | "employees" | "departments" | "attendance" | "leave" | "payroll" | "recruitment" | "profile";
 };
 
 const navigation: readonly {
@@ -30,8 +32,10 @@ const navigation: readonly {
   permission: Permission;
   count?: string;
 }[] = [
+  { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
   { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
+  { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
@@ -98,7 +102,6 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
             {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
           </Link>
         ))}
-
       </nav>
 
       <div className="sidebar-bottom">

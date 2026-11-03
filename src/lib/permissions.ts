@@ -37,6 +37,8 @@ export const PERMISSIONS = [
   "recruitment:manage",
   "admin:invite",
   "admin:reset-password",
+  "profile:edit-own",
+  "profile:view-all",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -54,6 +56,8 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "employee:deactivate",
     "admin:invite",
     "admin:reset-password",
+    "profile:edit-own",
+    "profile:view-all",
   ],
   HR_ADMIN: [
     "dashboard:view",
@@ -83,6 +87,8 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "recruitment:manage",
     "admin:invite",
     "admin:reset-password",
+    "profile:edit-own",
+    "profile:view-all",
   ],
   MANAGER: [
     "workspace:view",
@@ -100,6 +106,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "leave:view-own",
     "leave:view-team",
     "leave:approve-manager",
+    "profile:edit-own",
   ],
   EMPLOYEE: [
     "workspace:view",
@@ -110,6 +117,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "leave:view",
     "leave:request",
     "leave:view-own",
+    "profile:edit-own",
   ],
 };
 
@@ -125,6 +133,7 @@ export const routePermissions: readonly RoutePermission[] = [
   { prefix: "/attendance", permission: "attendance:view-own" },
   { prefix: "/payroll", permission: "payroll:view-own" },
   { prefix: "/account", permission: "account:password-change" },
+  { prefix: "/profile", permission: "profile:edit-own" },
   { prefix: "/leave", permission: "leave:view-own" },
   { prefix: "/recruitment", permission: "recruitment:view" },
   { prefix: "/dashboard", permission: "dashboard:view" },

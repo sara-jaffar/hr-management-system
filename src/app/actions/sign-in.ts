@@ -18,6 +18,7 @@ const loginSchema = z.object({
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const GENERIC_LOGIN_ERROR = "Unable to sign in with those credentials.";
+const ONBOARDING_PATH = "/profile?welcome=1";
 
 type LoginResult =
   | { success: true; redirectPath: string }
@@ -49,6 +50,7 @@ export async function signIn(input: unknown): Promise<LoginResult> {
       status: true,
       lockedUntil: true,
       failedLoginAttempts: true,
+      profile: { select: { completedAt: true } },
     },
   });
 
@@ -77,6 +79,10 @@ export async function signIn(input: unknown): Promise<LoginResult> {
   }
 
   const callbackUrl = safeRelativePath(parsed.data.callbackUrl);
+  // Onboarding comes first: until the profile is complete, every sign-in lands on /profile.
+  const redirectPath = user.profile?.completedAt
+    ? (callbackUrl ?? landingPathForRole(user.role))
+    : ONBOARDING_PATH;
 
   try {
     await auth.api.signInEmail({
@@ -87,48 +93,44 @@ export async function signIn(input: unknown): Promise<LoginResult> {
       headers: requestHeaders,
     });
 
-    if (user) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockedUntil: null },
-      });
-      await prisma.auditLog.create({
-        data: {
-          action: AuditAction.LOGIN_SUCCESS,
-          success: true,
-          subjectId: user.id,
-          ...metadata,
-        },
-      });
-    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null },
+    });
+    await prisma.auditLog.create({
+      data: {
+        action: AuditAction.LOGIN_SUCCESS,
+        success: true,
+        subjectId: user.id,
+        ...metadata,
+      },
+    });
 
-    return { success: true, redirectPath: callbackUrl ?? landingPathForRole(user.role) };
+    return { success: true, redirectPath };
   } catch {
-    if (user) {
-      const failedLoginAttempts = user.failedLoginAttempts + 1;
-      const lockedUntil =
-        failedLoginAttempts >= MAX_FAILED_ATTEMPTS
-          ? new Date(Date.now() + LOCKOUT_MS)
-          : null;
+    const failedLoginAttempts = user.failedLoginAttempts + 1;
+    const lockedUntil =
+      failedLoginAttempts >= MAX_FAILED_ATTEMPTS
+        ? new Date(Date.now() + LOCKOUT_MS)
+        : null;
 
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts, lockedUntil },
-      });
-      await prisma.auditLog.create({
-        data: {
-          action: AuditAction.LOGIN_FAILURE,
-          success: false,
-          subjectId: user.id,
-          ...metadata,
-          metadata: {
-            reason: "invalid_credentials",
-            failedLoginAttempts,
-            locked: lockedUntil !== null,
-          },
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts, lockedUntil },
+    });
+    await prisma.auditLog.create({
+      data: {
+        action: AuditAction.LOGIN_FAILURE,
+        success: false,
+        subjectId: user.id,
+        ...metadata,
+        metadata: {
+          reason: "invalid_credentials",
+          failedLoginAttempts,
+          locked: lockedUntil !== null,
         },
-      });
-    }
+      },
+    });
 
     return { success: false, message: GENERIC_LOGIN_ERROR };
   }

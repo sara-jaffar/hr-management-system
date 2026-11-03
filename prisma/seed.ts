@@ -23,6 +23,42 @@ type SeedAccount = {
   managerUserId?: string;
 };
 
+type SeedProfile = {
+  location: string;
+  summary: string;
+  skills: string[];
+  education: string[];
+  languages: string[];
+  certifications: string[];
+  experience: {
+    title: string;
+    company: string;
+    kind: "job" | "internship" | "freelance" | "other";
+    start: string;
+    end: string | null;
+    summary: string;
+  }[];
+  totalExperienceYears: number;
+};
+
+const defaultProfile = (account: SeedAccount, skills: string[], summary: string): SeedProfile => ({
+  location: "Manama, Bahrain",
+  summary,
+  skills,
+  education: ["Bachelor of Business Administration"],
+  languages: ["Arabic", "English"],
+  certifications: [],
+  experience: [{
+    title: account.position,
+    company: "Acme HRMS",
+    kind: "job",
+    start: account.startDate.toISOString().slice(0, 7),
+    end: null,
+    summary: `Responsible for ${account.position.toLowerCase()} responsibilities at Acme HRMS.`,
+  }],
+  totalExperienceYears: Math.max(1, new Date().getUTCFullYear() - account.startDate.getUTCFullYear()),
+});
+
 const seedAccounts: readonly SeedAccount[] = [
   {
     userId: "seed-role-superadmin",
@@ -273,6 +309,67 @@ async function main(): Promise<void> {
       });
       employeeIds.set(account.userId, employee.id);
     }
+
+    const profiles: Record<string, SeedProfile> = {
+      "seed-role-superadmin": defaultProfile(seedAccounts[0], ["Leadership", "System administration", "Strategic planning"], "Leads platform administration and organizational strategy for Acme HRMS."),
+      "seed-role-hr": defaultProfile(seedAccounts[1], ["Human resources", "Employee relations", "Policy administration"], "Supports people operations, employee relations, and HR policy administration."),
+      "seed-role-hr-2": defaultProfile(seedAccounts[2], ["Recruitment", "Onboarding", "HR operations"], "Coordinates HR operations, recruitment activities, and employee onboarding."),
+      "seed-role-manager": defaultProfile(seedAccounts[3], ["Team leadership", "Software development", "Project management"], "Leads the engineering team and guides delivery of reliable HRMS products."),
+      "seed-role-manager-2": defaultProfile(seedAccounts[4], ["Customer success", "Team leadership", "Account management"], "Leads customer success programs and builds long-term client relationships."),
+      "seed-role-employee-1": defaultProfile(seedAccounts[5], ["React", "TypeScript", "Frontend development"], "Builds accessible and maintainable user interfaces for HRMS workflows."),
+      "seed-role-employee-2": defaultProfile(seedAccounts[6], ["Quality assurance", "Test automation", "API testing"], "Designs and executes quality strategies for reliable product releases."),
+      "seed-role-employee-3": defaultProfile(seedAccounts[7], ["Customer support", "Account management", "Communication"], "Supports customers and helps teams adopt HRMS capabilities successfully."),
+      "seed-role-employee-4": defaultProfile(seedAccounts[8], ["Employee onboarding", "Training", "Customer support"], "Guides new customers through onboarding and product enablement."),
+      "seed-role-employee-5": defaultProfile(seedAccounts[9], ["Node.js", "PostgreSQL", "Backend development"], "Develops secure backend services and integrations for HRMS workflows."),
+    };
+
+    for (const account of seedAccounts) {
+      const profile = profiles[account.userId];
+      if (!profile) throw new Error(`Seed profile is missing for ${account.email}.`);
+      await transaction.employeeProfile.upsert({
+        where: { userId: account.userId },
+        update: {
+          jobTitle: account.position,
+          phone: account.phone,
+          location: profile.location,
+          summary: profile.summary,
+          skills: profile.skills,
+          education: profile.education,
+          languages: profile.languages,
+          certifications: profile.certifications,
+          experience: profile.experience,
+          totalExperienceYears: profile.totalExperienceYears,
+          completedAt: now,
+          updatedAt: now,
+        },
+        create: {
+          id: randomUUID(),
+          userId: account.userId,
+          jobTitle: account.position,
+          phone: account.phone,
+          location: profile.location,
+          summary: profile.summary,
+          skills: profile.skills,
+          education: profile.education,
+          languages: profile.languages,
+          certifications: profile.certifications,
+          experience: profile.experience,
+          totalExperienceYears: profile.totalExperienceYears,
+          completedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+    }
+
+    await transaction.department.update({
+      where: { name: "Engineering" },
+      data: { managerId: employeeIds.get("seed-role-manager") },
+    });
+    await transaction.department.update({
+      where: { name: "Customer Success" },
+      data: { managerId: employeeIds.get("seed-role-manager-2") },
+    });
 
     const salariesInBhd: Record<string, { id: string; amount: number }> = {
       "seed-role-superadmin": { id: "00000000-0000-4000-8000-000000000101", amount: 3200000 },
