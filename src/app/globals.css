@@ -923,6 +923,10 @@ th:last-child, td:last-child { padding-right: 20px; }
 .department-detail-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; margin-top: 24px; }
 .department-settings-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .department-settings-control > .department-row-actions { margin-left: 4px; }
+.detail-card-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.danger-icon-button { color: var(--ds-danger); background: var(--ds-danger-soft); border-color: transparent; }
+.danger-icon-button:hover { color: var(--ds-danger); background: #f9d9d4; }
+.department-delete-control { display: grid; justify-items: end; gap: 6px; }
 .add-employee-modal { width: min(100%, 620px); max-height: min(92vh, 760px); overflow-y: auto; }
 .add-employee-filters { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 10px; margin-top: 22px; }
 .employee-picker-list { display: grid; gap: 8px; max-height: 280px; margin-top: 14px; overflow-y: auto; padding-right: 4px; }
