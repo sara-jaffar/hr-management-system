@@ -141,7 +141,7 @@ export async function addEmployeeToDepartment(input: unknown) {
     }),
     prisma.employee.findFirst({
       where: { id: parsed.data.employeeId, deletedAt: null },
-      select: { id: true, departmentId: true },
+      select: { id: true, departmentId: true, managedDepartment: { select: { id: true } } },
     }),
     prisma.position.findFirst({
       where: { id: parsed.data.positionId, departmentId: parsed.data.departmentId, deletedAt: null },
@@ -150,6 +150,7 @@ export async function addEmployeeToDepartment(input: unknown) {
   ]);
   if (!department || !employee || !position) throw new Error("Select an existing employee and a valid department position.");
   if (employee.departmentId === department.id) throw new Error("This employee is already in the department.");
+  if (employee.managedDepartment) throw new Error("Move this department manager only after assigning a different manager.");
 
   await prisma.$transaction(async (transaction) => {
     await transaction.employee.update({

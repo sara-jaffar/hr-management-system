@@ -60,7 +60,7 @@ async function requireEmployeeTarget(
 ) {
   const target = await prisma.employee.findUnique({
     where: { id },
-    select: { id: true, userId: true, deletedAt: true, user: { select: { role: true } } },
+    select: { id: true, userId: true, departmentId: true, deletedAt: true, managedDepartment: { select: { id: true } }, user: { select: { role: true } } },
   });
 
   if (!target || target.deletedAt) throw new Error("Employee was not found.");
@@ -168,19 +168,20 @@ export async function createEmployee(input: unknown) {
   const parsed = createEmployeeSchema.safeParse(input);
   if (!parsed.success) throw new Error("Invalid employee details.");
 
-  const [user, department, position, manager] = await Promise.all([
+  const [user, department, position] = await Promise.all([
     prisma.user.findUnique({ where: { id: parsed.data.userId }, select: { id: true, role: true } }),
-    prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
+    prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null }, select: { id: true, managerId: true } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
-    parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
-      : Promise.resolve(null),
   ]);
+  const managerId = parsed.data.managerId ?? department?.managerId ?? null;
+  const manager = managerId
+    ? await prisma.employee.findFirst({ where: { id: managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
+    : null;
 
   if (!user || (user.role === Role.SUPER_ADMIN && actor.user.role === "HR_ADMIN")) {
     throw new Error("Unable to create this employee.");
   }
-  if (!department || !position || position.departmentId !== department.id || (parsed.data.managerId && !manager)) {
+  if (!department || !position || position.departmentId !== department.id || (managerId && !manager)) {
     throw new Error("Unable to create this employee.");
   }
 
@@ -190,7 +191,7 @@ export async function createEmployee(input: unknown) {
         userId: user.id,
         departmentId: department.id,
         positionId: position.id,
-        managerId: manager?.id,
+        managerId: manager?.id ?? null,
         status: parsed.data.status,
         startDate: new Date(`${parsed.data.startDate}T00:00:00.000Z`),
         phone: parsed.data.phone ?? null,
@@ -211,15 +212,19 @@ export async function updateEmployee(input: unknown) {
   if (!parsed.success) throw new Error("Invalid employee details.");
   const target = await requireEmployeeTarget(parsed.data.id, actor, "employee:update");
 
-  const [department, position, manager] = await Promise.all([
-    prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null } }),
+  const [department, position] = await Promise.all([
+    prisma.department.findFirst({ where: { id: parsed.data.departmentId, deletedAt: null }, select: { id: true, managerId: true } }),
     prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
-    parsed.data.managerId
-      ? prisma.employee.findFirst({ where: { id: parsed.data.managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
-      : Promise.resolve(null),
   ]);
-  if (!department || !position || position.departmentId !== department.id || (parsed.data.managerId && !manager)) {
+  const managerId = parsed.data.managerId ?? department?.managerId ?? null;
+  const manager = managerId
+    ? await prisma.employee.findFirst({ where: { id: managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
+    : null;
+  if (!department || !position || position.departmentId !== department.id || (managerId && !manager)) {
     throw new Error("Unable to update this employee.");
+  }
+  if (target.managedDepartment && target.departmentId !== department.id) {
+    throw new Error("Assign a different manager before moving this department manager.");
   }
 
   const employee = await prisma.$transaction(async (transaction) => {
