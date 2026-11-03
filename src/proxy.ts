@@ -17,6 +17,7 @@ const protectedPaths = [
   "/recruitment",
   "/dashboard",
   "/account",
+  "/profile",
   "/admin",
 ];
 
@@ -88,6 +89,7 @@ export const config = {
     "/recruitment/:path*",
     "/dashboard/:path*",
     "/account/:path*",
+    "/profile/:path*",
     "/admin/:path*",
     "/manager/:path*",
     "/employee/:path*",

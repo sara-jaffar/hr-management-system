@@ -141,7 +141,7 @@ export async function addEmployeeToDepartment(input: unknown) {
     }),
     prisma.employee.findFirst({
       where: { id: parsed.data.employeeId, deletedAt: null },
-      select: { id: true, departmentId: true, managedDepartment: { select: { id: true } } },
+      select: { id: true, userId: true, departmentId: true, managedDepartment: { select: { id: true } } },
     }),
     prisma.position.findFirst({
       where: { id: parsed.data.positionId, departmentId: parsed.data.departmentId, deletedAt: null },
@@ -166,7 +166,7 @@ export async function addEmployeeToDepartment(input: unknown) {
         action: AuditAction.EMPLOYEE_UPDATED,
         success: true,
         actorId: actor.user.id,
-        subjectId: employee.id,
+        subjectId: employee.userId,
         metadata: { departmentId: department.id, assigned: true },
       },
     });
