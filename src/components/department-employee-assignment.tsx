@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { addEmployeeToDepartment } from "@/app/actions/departments";
 
-type EmployeeOption = { id: string; name: string; email: string; role: "EMPLOYEE" | "MANAGER" | "HR_ADMIN" | "SUPER_ADMIN" };
+type EmployeeOption = { id: string; name: string; email: string; role: "EMPLOYEE" | "MANAGER" | "HR_ADMIN" | "SUPER_ADMIN"; currentDepartmentName: string };
 type PositionOption = { id: string; label: string };
 
 type Props = {
@@ -21,6 +21,7 @@ export function DepartmentEmployeeAssignment({ departmentId, employees, position
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<"ALL" | EmployeeOption["role"]>("ALL");
   const [selectedEmployee, setSelectedEmployee] = useState("");
+  const [pendingMove, setPendingMove] = useState<{ employee: EmployeeOption; positionId: string } | null>(null);
 
   const filteredEmployees = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -34,23 +35,32 @@ export function DepartmentEmployeeAssignment({ departmentId, employees, position
     });
   }, [employees, query, role]);
 
-  async function submit(formData: FormData) {
+  async function assign(positionId: string, employee: EmployeeOption) {
     setPending(true);
     setError(null);
     try {
       await addEmployeeToDepartment({
         departmentId,
-        employeeId: selectedEmployee,
-        positionId: String(formData.get("positionId") ?? ""),
+        employeeId: employee.id,
+        positionId,
       });
       setOpen(false);
       setSelectedEmployee("");
+      setPendingMove(null);
       router.refresh();
     } catch (submissionError) {
       setError(submissionError instanceof Error ? submissionError.message : "Unable to add employee.");
     } finally {
       setPending(false);
     }
+  }
+
+  async function submit(formData: FormData) {
+    const employee = employees.find((item) => item.id === selectedEmployee);
+    const positionId = String(formData.get("positionId") ?? "");
+    if (!employee || !positionId) return;
+    setError(null);
+    setPendingMove({ employee, positionId });
   }
 
   return (
@@ -75,6 +85,24 @@ export function DepartmentEmployeeAssignment({ departmentId, employees, position
               {error ? <p className="dpt-error" role="alert">{error}</p> : null}
               <div className="dpt-form-actions"><button className="ds-btn ds-btn-ghost" onClick={() => setOpen(false)} type="button">Cancel</button><button className="ds-btn ds-btn-primary" disabled={pending || !selectedEmployee} type="submit">{pending ? "Adding..." : "Add employee"}</button></div>
             </form>
+            {pendingMove ? (
+              <div className="dpt-overlay dpt-nested-overlay">
+                <section aria-labelledby="confirm-department-move-title" aria-modal="true" className="dpt-modal move-confirm-modal" role="dialog">
+                  <div className="dpt-modal-head">
+                    <div>
+                      <p className="eyebrow">MOVE EMPLOYEE</p>
+                      <h2 id="confirm-department-move-title">Move {pendingMove.employee.name}?</h2>
+                      <p>This will remove them from <strong>{pendingMove.employee.currentDepartmentName}</strong> and assign them to <strong>this department</strong>.</p>
+                    </div>
+                    <button aria-label="Close confirmation" className="dpt-close" disabled={pending} onClick={() => setPendingMove(null)} type="button">×</button>
+                  </div>
+                  <div className="dpt-form-actions">
+                    <button className="ds-btn ds-btn-ghost" disabled={pending} onClick={() => setPendingMove(null)} type="button">Cancel</button>
+                    <button className="ds-btn ds-btn-primary" disabled={pending} onClick={() => void assign(pendingMove.positionId, pendingMove.employee)} type="button">{pending ? "Moving..." : "Confirm move"}</button>
+                  </div>
+                </section>
+              </div>
+            ) : null}
           </section>
         </div>
       ) : null}

@@ -54,7 +54,7 @@ export function PositionManager({ departmentId, positions }: Props) {
       <div className="workflow-table-toolbar">
         <div>
           <h2>Positions</h2>
-          <p>Job titles available in this department.</p>
+          <p>{positions.length} {positions.length === 1 ? "job title is" : "job titles are"} available in this department.</p>
         </div>
         <button className="secondary-button" onClick={() => { setError(null); setIsAdding(true); }} type="button">
           + Add position
@@ -65,47 +65,21 @@ export function PositionManager({ departmentId, positions }: Props) {
         {positions.map((position) => (
           <li className="position-row" key={position.id}>
             {editingId === position.id ? (
-              <input
-                aria-label="Position title"
-                autoFocus
-                className="ds-input"
-                disabled={pending}
-                maxLength={100}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") void rename(position.id); if (e.key === "Escape") setEditingId(null); }}
-                value={draft}
-              />
-            ) : (
-              <strong>{position.title}</strong>
-            )}
+              <input aria-label="Position title" autoFocus className="ds-input" disabled={pending} maxLength={100} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void rename(position.id); if (e.key === "Escape") setEditingId(null); }} value={draft} />
+            ) : <strong>{position.title}</strong>}
             <span className="field-hint">{position.count} {position.count === 1 ? "person" : "people"}</span>
             <div className="team-actions">
               {editingId === position.id ? (
-                <>
-                  <button className="table-action-link" disabled={pending} onClick={() => void rename(position.id)} type="button">Save</button>
-                  <button className="table-action-link" disabled={pending} onClick={() => setEditingId(null)} type="button">Cancel</button>
-                </>
+                <><button className="table-action-link" disabled={pending} onClick={() => void rename(position.id)} type="button">Save</button><button className="table-action-link" disabled={pending} onClick={() => setEditingId(null)} type="button">Cancel</button></>
               ) : (
-                <>
-                  <button className="table-action-link" disabled={pending} onClick={() => { setEditingId(position.id); setDraft(position.title); }} type="button">Rename</button>
-                  <button
-                    className="table-action-danger"
-                    disabled={pending || position.count > 0}
-                    onClick={() => void run(() => deletePosition({ id: position.id }))}
-                    title={position.count > 0 ? "Move the people in this position first" : "Delete position"}
-                    type="button"
-                  >
-                    Delete
-                  </button>
-                </>
+                <><button className="table-action-link" disabled={pending} onClick={() => { setEditingId(position.id); setDraft(position.title); }} type="button">Rename</button><button className="table-action-danger" disabled={pending || position.count > 0} onClick={() => void run(() => deletePosition({ id: position.id }))} title={position.count > 0 ? "Move the people in this position first" : "Delete position"} type="button">Delete</button></>
               )}
             </div>
           </li>
         ))}
-        {positions.length === 0 ? <li className="field-hint">No positions yet. Add the first one below.</li> : null}
+        {positions.length === 0 ? <li className="position-empty">No positions yet. Add the first one to make employees assignable.</li> : null}
       </ul>
-
-      {error && !isAdding ? <p className="dpt-error" role="alert">{error}</p> : null}
+      {error && !isAdding ? <p className="dpt-error positions-inline-error" role="alert">{error}</p> : null}
       {isAdding ? (
         <div className="dpt-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) setIsAdding(false); }}>
           <section aria-labelledby="add-position-title" aria-modal="true" className="dpt-modal position-modal" role="dialog">

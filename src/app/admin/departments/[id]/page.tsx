@@ -41,6 +41,7 @@ export default async function DepartmentDetailPage({ params }: Props) {
       select: {
         id: true,
         departmentId: true,
+        department: { select: { name: true } },
         user: { select: { name: true, email: true, role: true } },
         managedDepartment: { select: { id: true } },
       },
@@ -157,6 +158,7 @@ export default async function DepartmentDetailPage({ params }: Props) {
                     name: employee.user.name,
                     email: employee.user.email,
                     role: employee.user.role,
+                    currentDepartmentName: employee.department.name,
                   }))}
                 positions={positions.map((position) => ({ id: position.id, label: position.title }))}
               />
