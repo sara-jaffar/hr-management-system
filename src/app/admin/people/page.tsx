@@ -85,14 +85,13 @@ export default async function UserManagementPage() {
                   {result.employees.map((employee) => {
                     const status = employee.status === "ON_LEAVE" ? "ON_LEAVE" : employee.user.status;
                     return (
-                      <tr key={employee.id}>
-                        <td><strong>{employee.user.name}</strong><small>{employee.user.email}</small></td>
-                        <td className="plain-role">{employee.user.role.replace("_", " ")}</td>
-                        <td>{employee.department.name}</td>
-                        <td><span className={`status-pill status-${status.toLowerCase()}`}>{status === "ON_LEAVE" ? "On leave" : employee.user.status}</span></td>
+                      <tr className="clickable-table-row" key={employee.id}>
+                        <td><Link className="table-row-link" href={`/admin/profiles/${employee.userId}`}><strong>{employee.user.name}</strong><small>{employee.user.email}</small></Link></td>
+                        <td className="plain-role"><Link className="table-row-link" href={`/admin/profiles/${employee.userId}`}>{employee.user.role.replace("_", " ")}</Link></td>
+                        <td><Link className="table-row-link" href={`/admin/profiles/${employee.userId}`}>{employee.department.name}</Link></td>
+                        <td><Link className="table-row-link" href={`/admin/profiles/${employee.userId}`}><span className={`status-pill status-${status.toLowerCase()}`}>{status === "ON_LEAVE" ? "On leave" : employee.user.status}</span></Link></td>
                         <td>
                           <div className="admin-row-actions">
-                            <Link className="table-action-link" href={`/admin/profiles/${employee.userId}`}>Profile</Link>
                             <Link className="table-action-link" href={`/admin/people/${employee.id}/edit`}>Edit</Link>
                             {employee.userId === session.user.id || (session.user.role === "HR_ADMIN" && employee.user.role === "SUPER_ADMIN")
                               ? <span className="admin-muted-action">Protected account</span>

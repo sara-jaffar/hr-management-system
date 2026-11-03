@@ -13,6 +13,7 @@ type Props = {
 export function PositionManager({ departmentId, positions }: Props) {
   const router = useRouter();
   const [newTitle, setNewTitle] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -38,7 +39,10 @@ export function PositionManager({ departmentId, positions }: Props) {
   }
 
   async function add() {
-    if (await run(() => createPosition({ departmentId, title: newTitle }))) setNewTitle("");
+    if (await run(() => createPosition({ departmentId, title: newTitle }))) {
+      setNewTitle("");
+      setIsAdding(false);
+    }
   }
 
   async function rename(id: string) {
@@ -52,6 +56,9 @@ export function PositionManager({ departmentId, positions }: Props) {
           <h2>Positions</h2>
           <p>Job titles available in this department.</p>
         </div>
+        <button className="secondary-button" onClick={() => { setError(null); setIsAdding(true); }} type="button">
+          + Add position
+        </button>
       </div>
 
       <ul className="position-list">
@@ -98,22 +105,41 @@ export function PositionManager({ departmentId, positions }: Props) {
         {positions.length === 0 ? <li className="field-hint">No positions yet. Add the first one below.</li> : null}
       </ul>
 
-      <div className="position-add">
-        <input
-          aria-label="New position title"
-          className="ds-input"
-          disabled={pending}
-          maxLength={100}
-          onChange={(e) => setNewTitle(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }}
-          placeholder="e.g. Frontend Developer"
-          value={newTitle}
-        />
-        <button className="secondary-button" disabled={pending || newTitle.trim().length < 2} onClick={() => void add()} type="button">
-          Add position
-        </button>
-      </div>
-      {error ? <p className="dpt-error" role="alert">{error}</p> : null}
+      {error && !isAdding ? <p className="dpt-error" role="alert">{error}</p> : null}
+      {isAdding ? (
+        <div className="dpt-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) setIsAdding(false); }}>
+          <section aria-labelledby="add-position-title" aria-modal="true" className="dpt-modal position-modal" role="dialog">
+            <div className="dpt-modal-head">
+              <div>
+                <p className="eyebrow">NEW POSITION</p>
+                <h2 id="add-position-title">Add a position</h2>
+                <p>Create a job title that employees in this department can be assigned to.</p>
+              </div>
+              <button aria-label="Close add position dialog" className="dpt-close" onClick={() => setIsAdding(false)} type="button">×</button>
+            </div>
+            <label className="ds-field position-modal-field">
+              <span>Position title</span>
+              <input
+                autoFocus
+                className="ds-input"
+                disabled={pending}
+                maxLength={100}
+                onChange={(e) => setNewTitle(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }}
+                placeholder="e.g. Frontend Developer"
+                value={newTitle}
+              />
+            </label>
+            {error ? <p className="dpt-error" role="alert">{error}</p> : null}
+            <div className="dpt-form-actions">
+              <button className="ds-btn ds-btn-ghost" disabled={pending} onClick={() => setIsAdding(false)} type="button">Cancel</button>
+              <button className="ds-btn ds-btn-primary" disabled={pending || newTitle.trim().length < 2} onClick={() => void add()} type="button">
+                {pending ? "Adding..." : "Add position"}
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -98,7 +98,18 @@ export default async function DepartmentDetailPage({ params }: Props) {
               <h1>{department.name}</h1>
               <p className="page-subtitle">{department.description || "No description added."}</p>
             </div>
-            <DepartmentDeleteButton departmentId={department.id} />
+            <div className="department-heading-actions">
+              <DepartmentEditForm
+                department={{
+                  id: department.id,
+                  name: department.name,
+                  description: department.description,
+                  managerId: department.manager?.id ?? null,
+                }}
+                managers={managerOptions}
+              />
+              <DepartmentDeleteButton departmentId={department.id} />
+            </div>
           </div>
 
           <div className="department-detail-grid">
@@ -107,15 +118,6 @@ export default async function DepartmentDetailPage({ params }: Props) {
                 <p className="eyebrow">DEPARTMENT MANAGER</p>
                 <div className="detail-card-actions">
                   <span className="detail-card-icon">M</span>
-                  <DepartmentEditForm
-                    department={{
-                      id: department.id,
-                      name: department.name,
-                      description: department.description,
-                      managerId: department.manager?.id ?? null,
-                    }}
-                    managers={managerOptions}
-                  />
                 </div>
               </div>
               {department.manager ? (
