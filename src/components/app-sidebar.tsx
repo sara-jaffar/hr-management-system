@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Briefcase,
   Building2,
+  CalendarCheck,
   CalendarDays,
   ChevronDown,
   CircleHelp,
@@ -12,6 +13,7 @@ import {
   Clock3,
   LayoutDashboard,
   User,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
@@ -21,7 +23,17 @@ import { getLeaveInboxCount } from "@/app/actions/leave";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees" | "departments" | "attendance" | "leave" | "recruitment" | "profile";
+  activePage:
+    | "overview"
+    | "employees"
+    | "departments"
+    | "attendance"
+    | "leave"
+    | "recruitment"
+    | "job-requests"
+    | "review"
+    | "interviews"
+    | "profile";
 };
 
 const navigation: readonly {
@@ -32,14 +44,16 @@ const navigation: readonly {
   permission: Permission;
   count?: string;
 }[] = [
-  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "workspace:view" },
   { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
+  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
-  { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "recruitment", permission: "recruitment:request" },
+  { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "job-requests", permission: "recruitment:request" },
+  { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review" },
+  { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
@@ -50,26 +64,21 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
   useEffect(() => {
     let active = true;
-    const refreshLeaveCount = () => void getLeaveInboxCount().then((result) => {
+    void getLeaveInboxCount().then((result) => {
       if (active && result.ok) setLeaveCount(result.data);
     });
-    refreshLeaveCount();
-    window.addEventListener("leave-request-created", refreshLeaveCount);
     return () => {
       active = false;
-      window.removeEventListener("leave-request-created", refreshLeaveCount);
     };
   }, [role]);
   const visibleNavigation = role
     ? navigation
         .filter(({ permission }) => hasPermission(role, permission))
-        .filter(({ label }) => label !== "Overview" || role === "HR_ADMIN" || role === "MANAGER")
+        .filter(({ label }) => label !== "Overview" || role === "HR_ADMIN")
         .map((item) =>
-          item.label === "Overview"
-            ? { ...item, href: role === "MANAGER" ? "/manager" : role === "HR_ADMIN" ? "/dashboard" : "/" }
-            : item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
-              ? { ...item, href: "/admin/people", page: "employees" as const }
-              : item,
+          item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
+            ? { ...item, href: "/admin/people", page: "employees" as const }
+            : item,
         )
     : [];
 

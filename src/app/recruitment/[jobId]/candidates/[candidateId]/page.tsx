@@ -8,6 +8,12 @@ import { hasPermission } from "@/lib/permissions";
 import { STAGE_CLASS, STAGE_LABEL } from "@/lib/recruitment-labels";
 import { getCandidateDetail } from "@/lib/recruitment-queries";
 import { BAND_LABEL, type Evidence, type SkillResult } from "@/lib/score";
+import { HirePanel } from "@/components/hire-panel";
+import { InterviewPanel } from "@/components/interview-panel";
+import { getPipelinePanel } from "@/lib/recruitment-interviews";
+import { ManagerReviewPanel } from "@/components/manager-review-panel";
+import { ProcessSteps } from "@/components/process-steps";
+import { processState } from "@/lib/recruitment-process";
 
 export const instant = false;
 
@@ -48,6 +54,15 @@ export default async function CandidatePage({
 
   const { job, row, history, otherJobs } = detail;
   const { profile, breakdown } = row;
+  const panel = canManage ? await getPipelinePanel(row.matchId, job.id) : null;
+  const showInterviews =
+    panel !== null &&
+    (["SHORTLISTED", "INTERVIEWING", "OFFERED", "HIRED"].includes(row.stage) || panel.interviews.length > 0);
+  const progress = processState(
+    row.stage,
+    panel?.review.decision ?? null,
+    panel ? panel.review.managerName !== null : true,
+  );
   const contact = profile.contact;
   const hasContact = Boolean(contact.email || contact.phone || contact.location || contact.links.length > 0);
 
@@ -112,6 +127,44 @@ export default async function CandidatePage({
             <p className="closed-note" role="note">
               This candidate was analyzed with an older version. Use &quot;Upgrade analysis&quot; to add contact details, skill evidence and dated experience.
             </p>
+          ) : null}
+                              {progress ? <ProcessSteps state={progress} /> : null}
+
+          {panel ? (
+            <ManagerReviewPanel
+              matchId={row.matchId}
+              stage={row.stage}
+              candidateName={row.displayName}
+              review={panel.review}
+            />
+          ) : null}
+
+          {panel && showInterviews ? (
+            <InterviewPanel
+              matchId={row.matchId}
+              stage={row.stage}
+              candidateName={row.displayName}
+              candidateEmail={contact.email}
+              jobTitle={job.title}
+              interviews={panel.interviews}
+              interviewerOptions={panel.interviewerOptions}
+              defaultInterviewerId={panel.defaultInterviewerId}
+              hasManagerFlow={panel.review.managerName !== null}
+            />
+          ) : null}
+
+          {panel && (row.stage === "OFFERED" || row.stage === "HIRED") ? (
+            <HirePanel
+              matchId={row.matchId}
+              stage={row.stage}
+              jobTitle={job.title}
+              defaultName={contact.name ?? ""}
+              defaultEmail={contact.email ?? ""}
+              headcount={panel.headcount}
+              hiredCount={panel.hiredCount}
+              hiredUser={panel.hiredUser}
+              placement={panel.placement}
+            />
           ) : null}
 
           <div className="candidate-layout">

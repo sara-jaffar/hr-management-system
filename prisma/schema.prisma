@@ -112,6 +112,9 @@ model User {
   createdDepartments      Department[]      @relation("DepartmentCreator")
   createdPositions        Position[]        @relation("PositionCreator")
   leaveApprovals          LeaveApproval[]   @relation("LeaveApprovalApprover")
+  interviews              Interview[]       @relation("InterviewInterviewer")
+  hires                   JobMatch[]        @relation("JobMatchHire")
+    proposedSlots           InterviewSlot[]   @relation("SlotProposer")
 }
 
 model Session {
@@ -393,7 +396,15 @@ model JobMatch {
   job            JobPosting         @relation(fields: [jobId], references: [id], onDelete: Cascade)
   candidate      Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   events         ApplicationEvent[]
-
+    hiredUserId    String?
+  hiredUser      User?              @relation("JobMatchHire", fields: [hiredUserId], references: [id], onDelete: SetNull)
+  interviews     Interview[]
+    managerDecision    ManagerDecision?
+  managerNote        String?            @db.VarChar(500)
+  managerDecidedAt   DateTime?
+  managerDecidedById String?
+  scheduleNote       String?            @db.VarChar(500)
+  slots              InterviewSlot[]
   @@unique([jobId, candidateId])
   @@index([jobId, score])
   @@index([jobId, stage])
@@ -445,4 +456,75 @@ model ProfileCvFile {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   profile   EmployeeProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum InterviewMode {
+  ONSITE
+  VIDEO
+  PHONE
+}
+
+enum InterviewRecommendation {
+  STRONG_YES
+  YES
+  NO
+  STRONG_NO
+}
+
+model Interview {
+  id             String                   @id @default(cuid())
+  matchId        String
+  interviewerId  String
+  scheduledAt    DateTime
+  durationMin    Int                      @default(45)
+  mode           InterviewMode
+  locationOrLink String?                  @db.VarChar(300)
+  status         InterviewStatus          @default(SCHEDULED)
+  rating         Int?
+  recommendation InterviewRecommendation?
+  feedback       String?                  @db.VarChar(2000)
+  completedAt    DateTime?
+  cancelReason   String?                  @db.VarChar(500)
+  createdById    String
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  match          JobMatch                 @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  interviewer    User                     @relation("InterviewInterviewer", fields: [interviewerId], references: [id], onDelete: Restrict)
+
+  @@index([matchId])
+  @@index([interviewerId, status, scheduledAt])
+}
+
+enum ManagerDecision {
+  INTERESTED
+  DECLINED
+}
+
+enum SlotStatus {
+  PROPOSED
+  SELECTED
+  DISCARDED
+}
+
+model InterviewSlot {
+  id             String        @id @default(cuid())
+  matchId        String
+  proposedById   String
+  startsAt       DateTime
+  durationMin    Int           @default(45)
+  mode           InterviewMode
+  locationOrLink String?       @db.VarChar(300)
+  status         SlotStatus    @default(PROPOSED)
+  createdAt      DateTime      @default(now())
+  match          JobMatch      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  proposedBy     User          @relation("SlotProposer", fields: [proposedById], references: [id], onDelete: Restrict)
+
+  @@index([matchId, status])
 }

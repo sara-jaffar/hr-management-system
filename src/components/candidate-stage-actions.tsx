@@ -12,6 +12,8 @@ type Props = {
   jobOpen: boolean;
 };
 
+type Target = "SUGGESTED" | "SHORTLISTED" | "REJECTED" | "WITHDRAWN";
+
 export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) {
   const router = useRouter();
   const [rejecting, setRejecting] = useState(false);
@@ -19,7 +21,7 @@ export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) 
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function move(to: "SUGGESTED" | "SHORTLISTED" | "REJECTED", note?: string) {
+  function move(to: Target, note?: string) {
     setMessage(null);
     startTransition(async () => {
       const result = await setApplicationStage(matchId, to, note);
@@ -35,10 +37,11 @@ export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) 
 
   const canShortlist = stage === "SUGGESTED" && jobOpen;
   const canUnshortlist = stage === "SHORTLISTED";
-  const canReject = stage === "SUGGESTED" || stage === "SHORTLISTED";
+  const canReject = stage === "SUGGESTED" || stage === "SHORTLISTED" || stage === "INTERVIEWING" || stage === "OFFERED";
+  const canWithdraw = stage === "OFFERED";
 
-  // Interviewing, offered and hired are handled by the interview and hire flows.
-  if (!canShortlist && !canUnshortlist && !canReject) return <span className="cv-muted">-</span>;
+  // Interview, offer and hire have their own panels, so nothing else to show for the rest.
+  if (!canShortlist && !canUnshortlist && !canReject && !canWithdraw) return <span className="cv-muted">-</span>;
 
   if (rejecting) {
     return (
@@ -74,6 +77,19 @@ export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) 
       {canUnshortlist ? (
         <button className="secondary-button" type="button" disabled={pending} onClick={() => move("SUGGESTED")} aria-label={`Remove ${name} from the shortlist`}>
           {pending ? "Working..." : "Unshortlist"}
+        </button>
+      ) : null}
+      {canWithdraw ? (
+        <button
+          className="secondary-button"
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm(`Mark ${name} as having declined the offer?`)) move("WITHDRAWN", "Candidate declined the offer");
+          }}
+          aria-label={`${name} declined the offer`}
+        >
+          Declined offer
         </button>
       ) : null}
       {canReject ? (

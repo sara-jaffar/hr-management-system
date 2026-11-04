@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { StageError, canMove } from "@/lib/recruitment-stages";
 
 // The transaction client, so this can run inside a larger transaction
-// (for example "mark as hired" + "create invitation" later on).
+// (for example "mark as hired" + "create invitation").
 export type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 // This is the ONLY function that writes JobMatch.stage. Every action goes through it,
@@ -30,6 +30,27 @@ export async function moveStage(
   });
   if (count !== 1) {
     throw new StageError("This candidate was just updated by someone else. Refresh and try again.");
+  }
+
+  // Leaving the interview track means the manager's proposed times are no longer relevant.
+  if (to === "SUGGESTED" || to === "REJECTED" || to === "WITHDRAWN") {
+    await tx.interviewSlot.updateMany({
+      where: { matchId, status: "PROPOSED" },
+      data: { status: "DISCARDED" },
+    });
+  }
+  // Un-shortlisting resets the manager's review, so a later shortlist starts fresh.
+  if (to === "SUGGESTED") {
+    await tx.jobMatch.update({
+      where: { id: matchId },
+      data: {
+        managerDecision: null,
+        managerNote: null,
+        managerDecidedAt: null,
+        managerDecidedById: null,
+        scheduleNote: null,
+      },
+    });
   }
 
   await tx.applicationEvent.create({

@@ -336,17 +336,18 @@ export async function decideJobRequest(
 // ---------------------------------------------------------------------------
 
 // Stages HR can set directly. INTERVIEWING, OFFERED and HIRED are reached through the
-// interview and hire flows, which call moveStage() themselves.
-const MANUAL_STAGES = ["SUGGESTED", "SHORTLISTED", "REJECTED"] as const;
+// interview, offer and hire actions, which call moveStage() themselves.
+const MANUAL_STAGES = ["SUGGESTED", "SHORTLISTED", "REJECTED", "WITHDRAWN"] as const;
 
 export async function setApplicationStage(matchId: string, to: string, note?: string): Promise<ActionResult<null>> {
   try {
     const session = await requirePermission("recruitment:manage");
     const parsed = z.enum(MANUAL_STAGES).safeParse(to);
     if (!parsed.success) return { ok: false, message: "That stage cannot be set here." };
+    const target = parsed.data;
 
     const cleanNote = note?.trim().slice(0, 500) || undefined;
-    if (parsed.data === "REJECTED" && !cleanNote) {
+    if (target === "REJECTED" && !cleanNote) {
       return { ok: false, message: "Give a reason for rejecting this candidate." };
     }
 
@@ -355,11 +356,22 @@ export async function setApplicationStage(matchId: string, to: string, note?: st
       select: { job: { select: { status: true } } },
     });
     if (!match) return { ok: false, message: "Candidate not found for this job." };
-    if (parsed.data === "SHORTLISTED" && match.job.status !== "OPEN") {
+    if (target === "SHORTLISTED" && match.job.status !== "OPEN") {
       return { ok: false, message: "Reopen the job before shortlisting candidates." };
     }
 
-    await prisma.$transaction((tx) => moveStage(tx, matchId, parsed.data, session.user.id, cleanNote));
+    await prisma.$transaction(async (tx) => {
+      await moveStage(tx, matchId, target, session.user.id, cleanNote);
+      if (target === "REJECTED" || target === "WITHDRAWN") {
+        await tx.interview.updateMany({
+          where: { matchId, status: "SCHEDULED" },
+          data: {
+            status: "CANCELLED",
+            cancelReason: target === "REJECTED" ? "Candidate rejected" : "Candidate withdrew",
+          },
+        });
+      }
+    });
 
     revalidatePath("/recruitment", "layout");
     return { ok: true, data: null };

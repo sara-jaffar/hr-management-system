@@ -1,4 +1,10 @@
-import type { ApplicationStage, JobStatus } from "@/generated/prisma/enums";
+import type {
+  ApplicationStage,
+  InterviewMode,
+  InterviewRecommendation,
+  InterviewStatus,
+  JobStatus,
+} from "@/generated/prisma/enums";
 
 export const STAGE_LABEL: Record<ApplicationStage, string> = {
   SUGGESTED: "Suggested",
@@ -44,3 +50,32 @@ export const JOB_STATUS_CLASS: Record<JobStatus, string> = {
   CLOSED: "is-closed",
   REJECTED: "is-closed",
 };
+
+export const MODE_LABEL: Record<InterviewMode, string> = {
+  ONSITE: "On site",
+  VIDEO: "Video call",
+  PHONE: "Phone call",
+};
+
+export const INTERVIEW_STATUS_LABEL: Record<InterviewStatus, string> = {
+  SCHEDULED: "Scheduled",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  NO_SHOW: "No-show",
+};
+
+export const INTERVIEW_STATUS_CLASS: Record<InterviewStatus, string> = {
+  SCHEDULED: "status-pending",
+  COMPLETED: "status-approved",
+  CANCELLED: "status-rejected",
+  NO_SHOW: "status-rejected",
+};
+
+export const RECOMMENDATION_LABEL: Record<InterviewRecommendation, string> = {
+  STRONG_YES: "Strong yes",
+  YES: "Yes",
+  NO: "No",
+  STRONG_NO: "Strong no",
+};
+
+export const RECOMMENDATION_OPTIONS: InterviewRecommendation[] = ["STRONG_YES", "YES", "NO", "STRONG_NO"];
