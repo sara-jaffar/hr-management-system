@@ -525,6 +525,11 @@ th:last-child, td:last-child { padding-right: 20px; }
 .workflow-metric > strong { margin-top: 6px; font: 700 26px/1.1 var(--ds-font-display); }
 .workflow-metric > small { margin-top: 4px; color: var(--ds-ink-3); font-size: 12px; }
 .workflow-table-panel { overflow: hidden; }
+.interview-page-heading { margin-bottom: 24px; }
+.interview-table-panel { margin-bottom: 20px; }
+.interview-table-panel:last-child { margin-bottom: 0; }
+.interview-table-panel .panel-heading { border-bottom: 1px solid var(--ds-line); }
+.interview-table-panel .panel-heading > span { flex: 0 0 auto; min-width: 28px; justify-content: center; }
 .attendance-status-select { min-width: 130px; min-height: 34px; padding: 0 10px; background: #fff; border: 1px solid var(--ds-line-strong); border-radius: 8px; font-size: 13px; font-weight: 600; }
 .attendance-present, .attendance-late { color: #1f6a43; background-color: #e9f5ee; border-color: #c6e3d2; }
 .attendance-absent { color: var(--ds-danger); background-color: var(--ds-danger-soft); border-color: #efc9c3; }
@@ -1294,7 +1299,7 @@ th:last-child, td:last-child { padding-right: 20px; }
 .ip-panel h2, .rv-panel h2 { font-size: 18px; font-weight: 650; }
 .ip-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .ip-meta { color: var(--ds-ink-3); font-size: 13px; line-height: 1.5; }
-.ip-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ip-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .ip-item {
   display: grid; gap: 8px; padding: 16px;
   background: var(--ds-surface-2); border: 1px solid var(--ds-line); border-radius: var(--ds-radius);

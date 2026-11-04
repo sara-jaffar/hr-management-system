@@ -26,7 +26,7 @@ export function DeactivateEmployeeButton({ employeeId }: { employeeId: string })
   return (
     <span className="admin-row-action">
       <button className="table-action-link danger" disabled={isPending} onClick={handleDeactivate} type="button">
-        {isPending ? "Deactivating..." : "Delete"}
+        {isPending ? "Deactivating..." : "Deactivate"}
       </button>
       {error ? <small className="admin-inline-error">{error}</small> : null}
     </span>

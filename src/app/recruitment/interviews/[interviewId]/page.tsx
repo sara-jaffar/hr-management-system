@@ -31,7 +31,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ inte
 
   return (
     <main className="app-shell">
-      <AppSidebar activePage="recruitment" />
+      <AppSidebar activePage="interviews" />
       <section className="main-area">
         <header className="topbar">
           <nav className="breadcrumbs" aria-label="Breadcrumb">

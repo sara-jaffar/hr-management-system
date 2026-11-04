@@ -8,6 +8,7 @@ import type {
   UserStatus,
 } from "@/generated/prisma/enums";
 import { requirePermission } from "@/lib/auth-authorization";
+import type { Prisma } from "@/generated/prisma/client";
 import { parseExtractedCv, type ExtractedCv } from "@/lib/cv-schema";
 import { prisma } from "@/lib/prisma";
 import { reviewState, type ReviewState } from "@/lib/recruitment-process";
@@ -209,10 +210,14 @@ export type ReviewRow = {
 
 export async function listMyReviews(): Promise<ReviewRow[]> {
   const session = await requirePermission("recruitment:review");
+  const jobScope: Prisma.JobPostingWhereInput =
+    session.user.role === "HR_ADMIN"
+      ? { status: { in: ["OPEN", "CLOSED"] } }
+      : { status: { in: ["OPEN", "CLOSED"] }, ...managedBy(session.user.id) };
   const matches = await prisma.jobMatch.findMany({
     where: {
       stage: { not: "SUGGESTED" },
-      job: { status: { in: ["OPEN", "CLOSED"] }, ...managedBy(session.user.id) },
+      job: jobScope,
     },
     orderBy: { stageUpdatedAt: "desc" },
     take: 200,
@@ -279,7 +284,14 @@ export type ReviewDetail = {
 export async function getReviewDetail(matchId: string): Promise<ReviewDetail | null> {
   const session = await requirePermission("recruitment:review");
   const row = await prisma.jobMatch.findFirst({
-    where: { id: matchId, stage: { not: "SUGGESTED" }, job: managedBy(session.user.id) },
+    where: {
+      id: matchId,
+      stage: { not: "SUGGESTED" },
+      job:
+        session.user.role === "HR_ADMIN"
+          ? { status: { in: ["OPEN", "CLOSED"] } }
+          : managedBy(session.user.id),
+    },
     select: {
       id: true,
       stage: true,
@@ -314,11 +326,13 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
     niceToHave: asStrings(row.job.niceToHave),
     minYears: row.job.minYears,
   });
-  // Managers never receive the candidate's contact details. HR makes the calls.
-  const safeProfile: ExtractedCv = {
-    ...profile,
-    contact: { name: profile.contact.name, email: null, phone: null, location: null, links: [] },
-  };
+  const safeProfile: ExtractedCv =
+    session.user.role === "HR_ADMIN"
+      ? profile
+      : {
+          ...profile,
+          contact: { name: profile.contact.name, email: null, phone: null, location: null, links: [] },
+        };
   const interview = row.interviews[0] ?? null;
 
   return {

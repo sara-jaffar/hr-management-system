@@ -40,6 +40,13 @@ export async function scheduleInterview(input: unknown): Promise<ActionResult<nu
       if (match.stage !== "SHORTLISTED" && match.stage !== "INTERVIEWING") {
         throw new UserFacingError("Only shortlisted candidates can be scheduled for an interview.");
       }
+      const hiredMatch = await tx.jobMatch.findFirst({
+        where: { id: { not: d.matchId }, candidate: { matches: { some: { stage: "HIRED" } } } },
+        select: { id: true },
+      });
+      if (hiredMatch) {
+        throw new UserFacingError("This candidate has already been hired and cannot be scheduled for another interview.");
+      }
 
       const interviewer = await tx.user.findFirst({
         where: { id: d.interviewerId, status: "ACTIVE", role: { in: ["MANAGER", "HR_ADMIN"] } },
@@ -97,11 +104,16 @@ export async function confirmSlot(slotId: string): Promise<ActionResult<null>> {
           mode: true,
           locationOrLink: true,
           status: true,
-          match: { select: { stage: true } },
+          match: { select: { stage: true, candidateId: true } },
         },
       });
       if (!slot || slot.status !== "PROPOSED") throw new UserFacingError("This time is no longer available. Refresh the page.");
       if (slot.match.stage !== "SHORTLISTED") throw new UserFacingError("This candidate is no longer waiting to be scheduled.");
+      const hiredMatch = await tx.jobMatch.findFirst({
+        where: { candidateId: slot.match.candidateId, id: { not: slot.matchId }, stage: "HIRED" },
+        select: { id: true },
+      });
+      if (hiredMatch) throw new UserFacingError("This candidate has already been hired and cannot be scheduled for another interview.");
       if (slot.startsAt.getTime() < Date.now()) {
         throw new UserFacingError("This time has already passed. Ask the manager for new times.");
       }

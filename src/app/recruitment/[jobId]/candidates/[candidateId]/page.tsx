@@ -149,7 +149,6 @@ export default async function CandidatePage({
               interviews={panel.interviews}
               interviewerOptions={panel.interviewerOptions}
               defaultInterviewerId={panel.defaultInterviewerId}
-              hasManagerFlow={panel.review.managerName !== null}
             />
           ) : null}
 

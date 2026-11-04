@@ -20,6 +20,7 @@ import { LogoutButton } from "@/components/account-actions";
 import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
 import { getLeaveInboxCount } from "@/app/actions/leave";
+import { getRecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
@@ -58,6 +59,7 @@ const navigation: readonly {
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
   const [leaveCount, setLeaveCount] = useState(0);
+  const [recruitmentCounts, setRecruitmentCounts] = useState({ candidates: 0, interviews: 0 });
   const { data: session } = authClient.useSession();
   const roleValue =
     session?.user && "role" in session.user ? session.user.role : null;
@@ -66,6 +68,20 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
     let active = true;
     void getLeaveInboxCount().then((result) => {
       if (active && result.ok) setLeaveCount(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [role]);
+  useEffect(() => {
+    let active = true;
+    if (!role || (!hasPermission(role, "recruitment:review") && !hasPermission(role, "recruitment:interview"))) {
+      return () => {
+        active = false;
+      };
+    }
+    void getRecruitmentInboxCounts().then((result) => {
+      if (active) setRecruitmentCounts(result);
     });
     return () => {
       active = false;
@@ -114,6 +130,16 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
             <Icon size={18} strokeWidth={1.8} />
             <span>{label}</span>
             {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
+            {label === "Candidates" && recruitmentCounts.candidates > 0 ? (
+              <span className="nav-count" aria-label={`${recruitmentCounts.candidates} candidate${recruitmentCounts.candidates === 1 ? "" : "s"} need attention`}>
+                {recruitmentCounts.candidates}
+              </span>
+            ) : null}
+            {label === "My interviews" && recruitmentCounts.interviews > 0 ? (
+              <span className="nav-count" aria-label={`${recruitmentCounts.interviews} interview${recruitmentCounts.interviews === 1 ? "" : "s"} need feedback`}>
+                {recruitmentCounts.interviews}
+              </span>
+            ) : null}
           </Link>
         ))}
       </nav>

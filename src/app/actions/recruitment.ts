@@ -245,9 +245,20 @@ export async function deleteJob(jobId: string): Promise<ActionResult<null>> {
   try {
     await requirePermission("recruitment:manage");
 
-    // Deleting a job cascades to its matches and history. Once anyone has been
-    // shortlisted or further, that is hiring history, so close the job instead.
-    const inPipeline = await prisma.jobMatch.count({ where: { jobId, stage: { not: "SUGGESTED" } } });
+    // Deleting a job cascades to its matches and history. Active pipeline work
+    // remains protected, while a deactivated former employee no longer blocks cleanup.
+    const matches = await prisma.jobMatch.findMany({
+      where: { jobId, stage: { not: "SUGGESTED" } },
+      select: {
+        stage: true,
+        hiredUser: { select: { employeeProfile: { select: { deletedAt: true, status: true } } } },
+      },
+    });
+    const inPipeline = matches.filter((match) => {
+      if (match.stage !== "HIRED") return true;
+      const employee = match.hiredUser?.employeeProfile;
+      return !employee || employee.deletedAt === null && employee.status !== "TERMINATED";
+    }).length;
     if (inPipeline > 0) {
       return { ok: false, message: "This job has candidates in its pipeline. Close it instead of deleting it." };
     }

@@ -16,7 +16,8 @@ const TONE_MARK = { positive: "✓", neutral: "•", negative: "✕" } as const;
 const TONE_TEXT = { positive: "Positive", neutral: "Note", negative: "Concern" } as const;
 
 export default async function ReviewDetailPage({ params }: { params: Promise<{ matchId: string }> }) {
-  await requirePermission("recruitment:review");
+  const session = await requirePermission("recruitment:review");
+  const isHr = session.user.role === "HR_ADMIN";
   const { matchId } = await params;
   const detail = await getReviewDetail(matchId);
   if (!detail) notFound();
@@ -70,16 +71,19 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
           {progress ? <ProcessSteps state={progress} /> : null}
 
           <section className="panel rv-panel" aria-labelledby="decision-heading">
-            <h2 id="decision-heading">Your decision</h2>
+            <h2 id="decision-heading">{isHr ? "Recruitment status" : "Your decision"}</h2>
 
-            {state === "NEEDS_DECISION" ? (
+            {state === "NEEDS_DECISION" && !isHr ? (
               <>
                 <p className="dialog-sub">HR shortlisted this candidate for {job.title}. Would you like to interview them?</p>
                 <ReviewDecisionForm matchId={detail.matchId} />
               </>
             ) : null}
+            {state === "NEEDS_DECISION" && isHr ? (
+              <p className="dialog-sub">This candidate is shortlisted and waiting for the department manager&apos;s decision.</p>
+            ) : null}
 
-            {state === "NEEDS_TIMES" ? (
+            {state === "NEEDS_TIMES" && !isHr ? (
               <>
                 <p className="rv-banner is-warn">
                   HR needs new times{detail.scheduleNote ? `: ${detail.scheduleNote}` : "."}
@@ -87,11 +91,16 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                 <ReviewDecisionForm matchId={detail.matchId} defaultChoice="INTERESTED" />
               </>
             ) : null}
+            {state === "NEEDS_TIMES" && isHr ? (
+              <p className="dialog-sub">The manager has asked for new interview times. Coordinate availability, then update the candidate from the recruitment pipeline.</p>
+            ) : null}
 
             {state === "WAITING_HR" ? (
               <>
                 <p className="dialog-sub">
-                  You proposed these times. HR will call the candidate and confirm the one they accept. You will find the interview under My interviews once it is booked.
+                  {isHr
+                    ? "The manager proposed these times. Contact the candidate, confirm one, and complete the booking from the recruitment pipeline."
+                    : "You proposed these times. HR will call the candidate and confirm the one they accept. You will find the interview under My interviews once it is booked."}
                 </p>
                 <ul className="rv-slots">
                   {slots.map((slot) => (
@@ -115,12 +124,12 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             {state === "PASSED" ? (
               <>
                 <p className="rv-banner is-danger">
-                  You passed on this candidate{detail.managerNote ? `: ${detail.managerNote}` : "."}
+                  {isHr ? "The department manager passed on this candidate." : `You passed on this candidate${detail.managerNote ? `: ${detail.managerNote}` : "."}`}
                 </p>
-                <details className="rv-change">
+                {!isHr ? <details className="rv-change">
                   <summary>Changed your mind?</summary>
                   <ReviewDecisionForm matchId={detail.matchId} defaultChoice="INTERESTED" />
-                </details>
+                </details> : null}
               </>
             ) : null}
 
@@ -139,9 +148,9 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
               </>
             ) : null}
 
-            {state === "OFFERED" ? <p className="dialog-sub">HR made an offer to this candidate.</p> : null}
+            {state === "OFFERED" ? <p className="dialog-sub">{isHr ? "An offer has been made to this candidate." : "HR made an offer to this candidate."}</p> : null}
             {state === "HIRED" ? <p className="dialog-sub">This candidate was hired.</p> : null}
-            {state === "CLOSED" ? <p className="dialog-sub">HR closed this application.</p> : null}
+            {state === "CLOSED" ? <p className="dialog-sub">{isHr ? "This application is closed." : "HR closed this application."}</p> : null}
           </section>
 
           <div className="candidate-layout">

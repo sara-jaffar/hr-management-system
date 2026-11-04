@@ -55,13 +55,13 @@ export default async function MyInterviewsPage() {
 
   return (
     <main className="app-shell">
-      <AppSidebar activePage="recruitment" />
+      <AppSidebar activePage="interviews" />
       <section className="main-area">
         <header className="topbar">
           <div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>My interviews</strong></div>
         </header>
         <div className="page-content workflow-page">
-          <div className="workflow-heading">
+          <div className="workflow-heading interview-page-heading">
             <div>
               <p className="eyebrow">RECRUITMENT</p>
               <h1>My interviews</h1>
@@ -69,13 +69,25 @@ export default async function MyInterviewsPage() {
             </div>
           </div>
 
-          <section className="panel workflow-table-panel" aria-labelledby="upcoming-heading">
-            <h2 id="upcoming-heading">Waiting for your feedback ({upcoming.length})</h2>
+          <section className="panel workflow-table-panel interview-table-panel" aria-labelledby="upcoming-heading">
+            <div className="panel-heading">
+              <div>
+                <h2 id="upcoming-heading">Waiting for your feedback</h2>
+                <p>{upcoming.length === 0 ? "You have no interviews requiring feedback." : `${upcoming.length} interview${upcoming.length === 1 ? "" : "s"} ready for your review.`}</p>
+              </div>
+              <span className="status-pill status-pending">{upcoming.length}</span>
+            </div>
             <InterviewTable rows={upcoming} empty="Nothing waiting for you." />
           </section>
 
-          <section className="panel workflow-table-panel" aria-labelledby="past-heading">
-            <h2 id="past-heading">Past interviews</h2>
+          <section className="panel workflow-table-panel interview-table-panel" aria-labelledby="past-heading">
+            <div className="panel-heading">
+              <div>
+                <h2 id="past-heading">Past interviews</h2>
+                <p>Review completed, cancelled, and missed interviews.</p>
+              </div>
+              <span className="status-pill status-inactive">{past.length}</span>
+            </div>
             <InterviewTable rows={past} empty="No past interviews yet." />
           </section>
         </div>

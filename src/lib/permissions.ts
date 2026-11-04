@@ -83,6 +83,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "recruitment:view",
     "recruitment:manage",
     "recruitment:interview",
+    "recruitment:review",
     "admin:invite",
     "admin:reset-password",
     "profile:edit-own",

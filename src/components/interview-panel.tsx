@@ -24,7 +24,6 @@ type Props = {
   interviews: InterviewItem[];
   interviewerOptions: InterviewerOption[];
   defaultInterviewerId: string | null;
-  hasManagerFlow: boolean;
 };
 
 export function InterviewPanel({
@@ -36,13 +35,11 @@ export function InterviewPanel({
   interviews,
   interviewerOptions,
   defaultInterviewerId,
-  hasManagerFlow,
 }: Props) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [draftFor, setDraftFor] = useState<string | null>(null);
-  // While the manager is expected to propose times, manual scheduling stays out of the way.
-  const [manualOpen, setManualOpen] = useState(!(hasManagerFlow && stage === "SHORTLISTED"));
+  const [manualOpen, setManualOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const canSchedule = stage === "SHORTLISTED" || stage === "INTERVIEWING";
@@ -185,11 +182,9 @@ export function InterviewPanel({
       </ul>
 
       {canSchedule && !manualOpen ? (
-        <div>
-          <button className="secondary-button" type="button" onClick={() => setManualOpen(true)}>
-            Schedule manually instead
-          </button>
-        </div>
+        <button className="secondary-button" type="button" onClick={() => setManualOpen(true)}>
+          {stage === "INTERVIEWING" ? "Schedule another interview" : "Schedule an interview"}
+        </button>
       ) : null}
 
       {canSchedule && manualOpen ? (
@@ -230,11 +225,9 @@ export function InterviewPanel({
             <button className="primary-button" type="submit" disabled={pending}>
               {pending ? "Scheduling..." : "Schedule interview"}
             </button>
-            {hasManagerFlow && stage === "SHORTLISTED" ? (
-              <button className="secondary-button" type="button" disabled={pending} onClick={() => setManualOpen(false)}>
-                Cancel
-              </button>
-            ) : null}
+            <button className="secondary-button" type="button" disabled={pending} onClick={() => setManualOpen(false)}>
+              Cancel
+            </button>
           </div>
         </form>
       ) : null}
