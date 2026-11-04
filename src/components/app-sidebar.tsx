@@ -32,8 +32,8 @@ const navigation: readonly {
   permission: Permission;
   count?: string;
 }[] = [
+  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "workspace:view" },
   { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
-  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
@@ -50,21 +50,26 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
   useEffect(() => {
     let active = true;
-    void getLeaveInboxCount().then((result) => {
+    const refreshLeaveCount = () => void getLeaveInboxCount().then((result) => {
       if (active && result.ok) setLeaveCount(result.data);
     });
+    refreshLeaveCount();
+    window.addEventListener("leave-request-created", refreshLeaveCount);
     return () => {
       active = false;
+      window.removeEventListener("leave-request-created", refreshLeaveCount);
     };
   }, [role]);
   const visibleNavigation = role
     ? navigation
         .filter(({ permission }) => hasPermission(role, permission))
-        .filter(({ label }) => label !== "Overview" || role === "HR_ADMIN")
+        .filter(({ label }) => label !== "Overview" || role === "HR_ADMIN" || role === "MANAGER")
         .map((item) =>
-          item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
-            ? { ...item, href: "/admin/people", page: "employees" as const }
-            : item,
+          item.label === "Overview"
+            ? { ...item, href: role === "MANAGER" ? "/manager" : role === "HR_ADMIN" ? "/dashboard" : "/" }
+            : item.label === "People" && (role === "SUPER_ADMIN" || role === "HR_ADMIN")
+              ? { ...item, href: "/admin/people", page: "employees" as const }
+              : item,
         )
     : [];
 
