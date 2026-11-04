@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChevronDown,
   CircleHelp,
+  ClipboardList,
   Clock3,
   LayoutDashboard,
   User,
@@ -38,6 +39,7 @@ const navigation: readonly {
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
+  { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "recruitment", permission: "recruitment:request" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {

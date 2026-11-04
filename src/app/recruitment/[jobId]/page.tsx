@@ -4,9 +4,11 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { CandidateTable } from "@/components/candidate-table";
 import { CvUploadPanel } from "@/components/cv-upload-panel";
 import { JobActions } from "@/components/job-actions";
+import { JobRequestDecision } from "@/components/job-request-decision";
 import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
-import { getJobDetail } from "@/lib/recruitment-queries";
+import { JOB_STATUS_CLASS, JOB_STATUS_LABEL } from "@/lib/recruitment-labels";
+import { getJobDetail, listDepartmentOptions } from "@/lib/recruitment-queries";
 
 export const instant = false;
 
@@ -16,8 +18,13 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
   const { jobId } = await params;
   const job = await getJobDetail(jobId);
   if (!job) notFound();
+  const departments = canManage ? await listDepartmentOptions() : [];
 
-  const isClosed = job.status === "CLOSED";
+  const isOpen = job.status === "OPEN";
+  const isRequested = job.status === "REQUESTED";
+  const isRejected = job.status === "REJECTED";
+  // Only open and closed jobs have candidates; requested and rejected jobs are never matched.
+  const hasPipeline = isOpen || job.status === "CLOSED";
 
   return (
     <main className="app-shell">
@@ -45,17 +52,19 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
             <div className="jd-top">
               <div className="jd-main">
                 <div className="jd-meta">
-                  <span className={`jd-status ${isClosed ? "is-closed" : "is-open"}`}>
-                    <i aria-hidden /> {isClosed ? "Closed" : "Open"}
+                  <span className={`jd-status ${JOB_STATUS_CLASS[job.status]}`}>
+                    <i aria-hidden /> {JOB_STATUS_LABEL[job.status]}
                   </span>
-                  <span className="jd-meta-text">
-                    {job.rows.length} {job.rows.length === 1 ? "candidate" : "candidates"}
-                  </span>
+                  {hasPipeline ? (
+                    <span className="jd-meta-text">
+                      {job.rows.length} {job.rows.length === 1 ? "candidate" : "candidates"}
+                    </span>
+                  ) : null}
                 </div>
                 <h1 id="job-title">{job.title}</h1>
                 {job.description ? <p className="jd-desc">{job.description}</p> : null}
               </div>
-              {canManage ? <JobActions job={job} /> : null}
+              {canManage && hasPipeline ? <JobActions job={job} departments={departments} /> : null}
             </div>
 
             <dl className="jd-reqs">
@@ -91,18 +100,52 @@ export default async function JobDetailPage({ params }: { params: Promise<{ jobI
                   </span>
                 </dd>
               </div>
+              <div className="jd-req">
+                <dt>Department</dt>
+                <dd>
+                  <span className="jd-exp">{job.departmentName ?? "Not set"}</span>
+                </dd>
+              </div>
+              <div className="jd-req">
+                <dt>Position</dt>
+                <dd>
+                  <span className="jd-exp">{job.positionTitle ?? "Not set"}</span>
+                </dd>
+              </div>
+              <div className="jd-req">
+                <dt>Openings</dt>
+                <dd>
+                  <span className="jd-exp">{job.headcount}</span>
+                </dd>
+              </div>
             </dl>
           </section>
 
-          {isClosed ? (
+          {isRequested ? (
+            canManage ? (
+              <JobRequestDecision jobId={job.id} />
+            ) : (
+              <p className="closed-note" role="note">This request is waiting for HR approval.</p>
+            )
+          ) : null}
+
+          {isRejected ? (
+            <p className="closed-note" role="note">
+              This request was rejected{job.rejectionReason ? `: ${job.rejectionReason}` : "."}
+            </p>
+          ) : null}
+
+          {job.status === "CLOSED" ? (
             <p className="closed-note" role="note">
               This job is closed. New uploads are not matched against it. Reopen it to accept CVs again.
             </p>
-          ) : canManage ? (
+          ) : isOpen && canManage ? (
             <CvUploadPanel focusJobId={job.id} />
           ) : null}
 
-          <CandidateTable rows={job.rows} canManage={canManage} jobId={job.id} />
+          {hasPipeline ? (
+            <CandidateTable rows={job.rows} canManage={canManage} jobId={job.id} jobOpen={isOpen} />
+          ) : null}
         </div>
       </section>
     </main>
