@@ -49,7 +49,7 @@ export default async function ManagerPage() {
           </div>
 
           {!manager ? (
-            <div className="payroll-warning" role="note">
+            <div className="profile-warning" role="note">
               <p>HR has not placed you in a department yet. Your team appears here as soon as that is done.</p>
               <Link className="text-link" href="/profile">Check my profile</Link>
             </div>

@@ -236,16 +236,16 @@ img, svg { max-width: 100%; }
   font-size: 14px; font-weight: 550;
 }
 .date-field input { min-width: 120px; color: var(--ds-ink); background: transparent; border: 0; outline: 0; font-size: 14px; }
-.prototype-note, .payroll-warning, .closed-note, .admin-rules {
+.prototype-note, .profile-warning, .closed-note, .admin-rules {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   margin: 0 0 20px; padding: 12px 16px;
   color: var(--ds-ink-2); background: var(--ds-surface-2);
   border: 1px solid var(--ds-line); border-radius: var(--ds-radius);
   font-size: 13px; line-height: 1.5;
 }
-.prototype-note p, .payroll-warning p { font-size: 13px; line-height: 1.5; }
-.payroll-warning, .closed-note { color: var(--ds-warn); background: var(--ds-warn-soft); border-color: #ecd9a8; }
-.payroll-warning > svg { flex: 0 0 auto; }
+.prototype-note p, .profile-warning p { font-size: 13px; line-height: 1.5; }
+.profile-warning, .closed-note { color: var(--ds-warn); background: var(--ds-warn-soft); border-color: #ecd9a8; }
+.profile-warning > svg { flex: 0 0 auto; }
 .prototype-note-mark {
   display: grid; flex: 0 0 auto; place-items: center; width: 20px; height: 20px;
   border: 1px solid var(--ds-ink-3); border-radius: 50%; font-size: 12px; font-weight: 700;
@@ -343,20 +343,11 @@ img, svg { max-width: 100%; }
 .employee-form-grid, .employee-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .leave-form { display: grid; gap: 18px; }
 .leave-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.payroll-form-grid { display: grid; gap: 16px; }
-.money-field {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
-  color: var(--ds-ink-3); background: var(--ds-surface);
-  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-radius-sm);
-}
-.money-field:focus-within { border-color: var(--ds-accent); box-shadow: 0 0 0 3px rgb(47 90 67 / 14%); }
-.money-field input { flex: 1; min-width: 0; height: 100%; min-height: 0; padding: 0; color: var(--ds-ink); background: transparent; border: 0; outline: 0; box-shadow: none; font-size: 15px; }
-.payroll-calc-note { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--ds-ink-3); font-size: 13px; }
 
 /* =====================================================================
    SURFACES
    ===================================================================== */
-.panel, .stat-card, .table-card, .employee-summary-card, .payroll-metric,
+.panel, .stat-card, .table-card, .employee-summary-card,
 .attendance-summary-grid, .job-card, .leave-summary-strip > a, .leave-balance-card.compact,
 .leave-filters, .department-detail-panel, .employee-list-panel {
   background: var(--ds-surface); border: 1px solid var(--ds-line);
@@ -375,7 +366,7 @@ img, svg { max-width: 100%; }
 .stat-card-link:hover { border-color: var(--ds-line-strong); box-shadow: var(--ds-shadow-lift); transform: translateY(-2px); }
 .stat-topline { display: flex; align-items: center; justify-content: space-between; }
 .stat-label { color: var(--ds-ink-3); font-size: 13px; font-weight: 600; }
-.stat-icon, .employee-summary-icon, .payroll-metric-icon {
+.stat-icon, .employee-summary-icon {
   display: grid; flex: 0 0 auto; place-items: center; width: 38px; height: 38px;
   color: var(--ds-accent); background: var(--ds-accent-soft); border-radius: 10px;
 }
@@ -434,8 +425,6 @@ th:last-child, td:last-child { padding-right: 20px; }
 .directory-table { min-width: 920px; }
 .workflow-table { min-width: 850px; }
 .attendance-table { min-width: 950px; }
-.payroll-table { min-width: 930px; }
-.payroll-table .net-pay-cell { color: var(--ds-ink); font-weight: 700; }
 .not-set-up { color: var(--ds-ink-3) !important; font-style: italic; }
 
 .employee-cell { display: flex; align-items: center; gap: 12px; }
@@ -449,14 +438,12 @@ th:last-child, td:last-child { padding-right: 20px; }
 .employee-info small { color: var(--ds-ink-3); font-size: 12px; }
 .department-pill { padding: 4px 10px; color: var(--ds-ink-2); background: var(--ds-surface-2); border: 1px solid var(--ds-line); border-radius: 999px; font-size: 12px; font-weight: 600; }
 .row-actions { display: flex; justify-content: flex-end; gap: 4px; }
-.row-actions button, .payroll-row-actions > button:not(.table-action-link), .clear-attendance-button {
+.row-actions button, .clear-attendance-button {
   display: grid; place-items: center; width: 34px; height: 34px;
   color: var(--ds-ink-3); background: transparent; border: 0; border-radius: 8px;
 }
 .row-actions button:hover { color: var(--ds-accent); background: var(--ds-accent-soft); }
-.row-actions button:last-child:hover, .clear-attendance-button:hover, .payroll-row-actions > button[aria-label^="Remove draft"]:hover { color: var(--ds-danger); background: var(--ds-danger-soft); }
-.payroll-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.payroll-row-actions > button:hover { color: var(--ds-accent); background: var(--ds-accent-soft); }
+.row-actions button:last-child:hover, .clear-attendance-button:hover { color: var(--ds-danger); background: var(--ds-danger-soft); }
 
 .directory-toolbar, .workflow-table-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -492,10 +479,10 @@ th:last-child, td:last-child { padding-right: 20px; }
   border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
 }
 .status-pill i { width: 6px; height: 6px; background: currentcolor; border-radius: 50%; }
-.status-active, .status-approved, .status-full, .payroll-status-approved { color: #1f6a43; background: #e2f3e8; }
-.status-invited, .status-pending, .status-part, .payroll-status-draft { color: var(--ds-warn); background: var(--ds-warn-soft); }
+.status-active, .status-approved, .status-full { color: #1f6a43; background: #e2f3e8; }
+.status-invited, .status-pending, .status-part { color: var(--ds-warn); background: var(--ds-warn-soft); }
 .status-disabled, .status-terminated, .status-rejected { color: var(--ds-danger); background: var(--ds-danger-soft); }
-.status-on_leave, .payroll-status-paid { color: var(--ds-info); background: var(--ds-info-soft); }
+.status-on_leave { color: var(--ds-info); background: var(--ds-info-soft); }
 .status-inactive { color: var(--ds-ink-3); background: #eeede8; }
 .employee-status-text { display: block; margin-top: 4px; color: var(--ds-ink-3); font-size: 12px; }
 .coming-soon-badge { margin-left: 8px; padding: 3px 9px; color: var(--ds-warn); background: var(--ds-warn-soft); border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: middle; }
@@ -550,20 +537,6 @@ th:last-child, td:last-child { padding-right: 20px; }
 .attendance-note-input:hover, .attendance-note-input:focus { background: #fff; border-color: var(--ds-line-strong); outline: 0; }
 .register-saved { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-accent); font-size: 13px; }
 
-.payroll-metrics { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1.25fr; gap: 14px; margin-bottom: 20px; }
-.payroll-metric { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 96px; padding: 16px 18px; }
-.payroll-metric-copy { display: grid; gap: 4px; }
-.payroll-metric small { color: var(--ds-ink-3); font-size: 13px; }
-.payroll-metric strong { font: 700 20px var(--ds-font-display); white-space: nowrap; }
-.payroll-metric em { color: var(--ds-ink-3); font-size: 12px; font-style: normal; }
-.payroll-metric-total { justify-content: flex-start; background: var(--ds-accent-soft); }
-.payroll-metric-total strong { font-size: 24px; }
-.status-count-metric { flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; }
-.status-count-metric > div { display: flex; flex-wrap: wrap; gap: 6px; }
-.payroll-count { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
-.draft-count { color: var(--ds-warn); background: var(--ds-warn-soft); }
-.approved-count { color: #1f6a43; background: #e2f3e8; }
-.paid-count { color: var(--ds-info); background: var(--ds-info-soft); }
 
 /* =====================================================================
    LEAVE
@@ -1000,7 +973,6 @@ th:last-child, td:last-child { padding-right: 20px; }
   .topbar, .page-content { padding-inline: 28px; }
   .content-grid { grid-template-columns: minmax(0, 1fr); }
   .right-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .payroll-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1100px) {
@@ -1114,7 +1086,7 @@ th:last-child, td:last-child { padding-right: 20px; }
   .search-box input { width: 0; }
   .search-box:focus-within { position: absolute; right: 16px; left: 16px; width: auto; background: #fff; border-color: var(--ds-accent); }
   .search-box:focus-within input { width: 100%; }
-  .stats-grid, .employee-summary, .payroll-metrics { grid-template-columns: 1fr; }
+  .stats-grid, .employee-summary { grid-template-columns: 1fr; }
   .attendance-summary-grid { grid-template-columns: 1fr; }
   .workflow-metric { border-right: 0 !important; border-bottom: 1px solid var(--ds-line); }
   .workflow-metric:last-child { border-bottom: 0; }

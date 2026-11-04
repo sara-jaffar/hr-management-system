@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   User,
   Users,
-  Wallet,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
 import { authClient } from "@/lib/auth-client";
@@ -21,7 +20,7 @@ import { getLeaveInboxCount } from "@/app/actions/leave";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
-  activePage: "overview" | "employees" | "departments" | "attendance" | "leave" | "payroll" | "recruitment" | "profile";
+  activePage: "overview" | "employees" | "departments" | "attendance" | "leave" | "recruitment" | "profile";
 };
 
 const navigation: readonly {
@@ -39,7 +38,6 @@ const navigation: readonly {
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
-  { label: "Payroll", icon: Wallet, href: "/payroll", page: "payroll", permission: "payroll:view-own" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
