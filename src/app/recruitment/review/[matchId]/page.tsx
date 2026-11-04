@@ -4,6 +4,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { LocalDateTime } from "@/components/local-date-time";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
+import { HrSlotPicker } from "@/components/hr-slot-picker";
 import { requirePermission } from "@/lib/auth-authorization";
 import { getReviewDetail } from "@/lib/recruitment-interviews";
 import { MODE_LABEL } from "@/lib/recruitment-labels";
@@ -102,22 +103,26 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                     ? "The manager proposed these times. Contact the candidate, confirm one, and complete the booking from the recruitment pipeline."
                     : "You proposed these times. HR will call the candidate and confirm the one they accept. You will find the interview under My interviews once it is booked."}
                 </p>
-                <ul className="rv-slots">
-                  {slots.map((slot) => (
-                    <li className="rv-slot" key={slot.id}>
-                      <div className="rv-slot-main">
-                        <strong><LocalDateTime iso={slot.startsAt} /></strong>
-                        <span className="ip-meta">
-                          {MODE_LABEL[slot.mode]} · {slot.durationMin} min{slot.locationOrLink ? ` · ${slot.locationOrLink}` : ""}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <details className="rv-change">
-                  <summary>Change my times or pass instead</summary>
-                  <ReviewDecisionForm matchId={detail.matchId} />
-                </details>
+                {isHr ? <HrSlotPicker slots={slots} /> : (
+                  <ul className="rv-slots">
+                    {slots.map((slot) => (
+                      <li className="rv-slot" key={slot.id}>
+                        <div className="rv-slot-main">
+                          <strong><LocalDateTime iso={slot.startsAt} /></strong>
+                          <span className="ip-meta">
+                            {MODE_LABEL[slot.mode]} · {slot.durationMin} min{slot.locationOrLink ? ` · ${slot.locationOrLink}` : ""}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!isHr ? (
+                  <details className="rv-change">
+                    <summary>Change my times or pass instead</summary>
+                    <ReviewDecisionForm matchId={detail.matchId} />
+                  </details>
+                ) : null}
               </>
             ) : null}
 
