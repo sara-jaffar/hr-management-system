@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { LocalDateTime } from "@/components/local-date-time";
@@ -8,7 +9,7 @@ import { HrSlotPicker } from "@/components/hr-slot-picker";
 import { requirePermission } from "@/lib/auth-authorization";
 import { getReviewDetail } from "@/lib/recruitment-interviews";
 import { MODE_LABEL } from "@/lib/recruitment-labels";
-import { processState, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL } from "@/lib/recruitment-process";
+import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL } from "@/lib/recruitment-process";
 import { BAND_LABEL } from "@/lib/score";
 
 export const instant = false;
@@ -28,6 +29,12 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
   const found = breakdown.skills.filter((s) => s.status === "exact" || s.status === "related");
   const missing = breakdown.skills.filter((s) => s.status !== "exact" && s.status !== "related");
   const progress = processState(detail.stage, detail.decision);
+  const processLabel = progress ? PROCESS_STEPS[progress.active] : REVIEW_STATE_LABEL[state];
+  const processStatusClass = progress
+    ? progress.tone === "declined"
+      ? "status-rejected"
+      : PROCESS_STEP_STATUS_CLASS[progress.active]
+    : REVIEW_STATE_CLASS[state];
 
   return (
     <main className="app-shell">
@@ -51,17 +58,14 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
               <p className="eyebrow">{job.title.toUpperCase()}</p>
               <h1>{candidate.displayName}</h1>
               {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
-              <p className="dialog-sub">
-                <span className={`status-pill ${REVIEW_STATE_CLASS[state]}`}>{REVIEW_STATE_LABEL[state]}</span>
+              <div className="candidate-status-row">
+                <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
                 {candidate.hasFile ? (
-                  <>
-                    {" "}
-                    <a className="cv-link" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
-                      Open CV
-                    </a>
-                  </>
+                  <a className="cv-link cv-action-button" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
+                    <FileText aria-hidden="true" size={15} /> Open CV
+                  </a>
                 ) : null}
-              </p>
+              </div>
             </div>
             <div className="dialog-score">
               <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>

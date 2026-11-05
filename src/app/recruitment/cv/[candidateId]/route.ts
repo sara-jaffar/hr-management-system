@@ -23,7 +23,7 @@ export async function GET(
   const download = new URL(request.url).searchParams.get("download") === "1";
   const name = /\.pdf$/i.test(file.candidate.fileName) ? file.candidate.fileName : `${file.candidate.fileName}.pdf`;
   const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-  const body = new Uint8Array(file.data);
+  const body = Buffer.from(file.data);
 
   return new NextResponse(body, {
     headers: {

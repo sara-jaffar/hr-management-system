@@ -13,7 +13,7 @@ import { InterviewPanel } from "@/components/interview-panel";
 import { getPipelinePanel } from "@/lib/recruitment-interviews";
 import { ManagerReviewPanel } from "@/components/manager-review-panel";
 import { ProcessSteps } from "@/components/process-steps";
-import { processState } from "@/lib/recruitment-process";
+import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState } from "@/lib/recruitment-process";
 
 export const instant = false;
 
@@ -63,6 +63,12 @@ export default async function CandidatePage({
     panel?.review.decision ?? null,
     panel ? panel.review.managerName !== null : true,
   );
+  const processLabel = progress ? PROCESS_STEPS[progress.active] : STAGE_LABEL[row.stage];
+  const processStatusClass = progress
+    ? progress.tone === "declined"
+      ? "status-rejected"
+      : PROCESS_STEP_STATUS_CLASS[progress.active]
+    : STAGE_CLASS[row.stage];
   const contact = profile.contact;
   const hasContact = Boolean(contact.email || contact.phone || contact.location || contact.links.length > 0);
 
@@ -85,15 +91,24 @@ export default async function CandidatePage({
           </Link>
 
           <header className="panel candidate-hero">
-            <div>
-              <p className="eyebrow">CANDIDATE · {job.title.toUpperCase()}</p>
-              <h1>{row.displayName}</h1>
-              {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
-              {row.displayName !== row.fileName ? <p className="dialog-sub">File: {row.fileName}</p> : null}
-              <p className="dialog-sub">
-                Stage: <span className={`status-pill ${STAGE_CLASS[row.stage]}`}>{STAGE_LABEL[row.stage]}</span>
-              </p>
-              <div className="no-print hero-actions">
+            <div className="candidate-hero-top">
+              <div className="candidate-identity">
+                <p className="eyebrow">CANDIDATE · {job.title.toUpperCase()}</p>
+                <h1>{row.displayName}</h1>
+                {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
+                {row.displayName !== row.fileName ? <p className="dialog-sub">File: {row.fileName}</p> : null}
+                <div className="candidate-status-row">
+                  <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
+                </div>
+              </div>
+              <div className={`candidate-score candidate-score-${row.band}`}>
+                <strong aria-label={`Match score ${row.score} percent`}>{row.score}%</strong>
+                <span className={`status-pill band-pill-${row.band}`}>{BAND_LABEL[row.band]} match</span>
+                <small>Resume match</small>
+              </div>
+            </div>
+            <div className="no-print candidate-action-bar">
+              <div className="candidate-file-actions" aria-label="Candidate file actions">
                 <CandidateActions
                   candidateId={row.candidateId}
                   name={row.displayName}
@@ -102,19 +117,17 @@ export default async function CandidatePage({
                   needsReanalysis={row.needsReanalysis}
                   afterDeleteHref={`/recruitment/${job.id}`}
                 />
-                {canManage ? (
+              </div>
+              {canManage ? (
+                <div className="candidate-stage-actions" aria-label="Candidate stage actions">
                   <CandidateStageActions
                     matchId={row.matchId}
                     stage={row.stage}
                     name={row.displayName}
                     jobOpen={job.status === "OPEN"}
                   />
-                ) : null}
-              </div>
-            </div>
-            <div className="dialog-score">
-              <strong aria-label={`Match score ${row.score} percent`}>{row.score}%</strong>
-              <span className={`status-pill band-pill-${row.band}`}>{BAND_LABEL[row.band]} match</span>
+                </div>
+              ) : null}
             </div>
           </header>
 
@@ -128,7 +141,8 @@ export default async function CandidatePage({
               This candidate was analyzed with an older version. Use &quot;Upgrade analysis&quot; to add contact details, skill evidence and dated experience.
             </p>
           ) : null}
-                              {progress ? <ProcessSteps state={progress} /> : null}
+
+          {progress ? <ProcessSteps state={progress} /> : null}
 
           {panel ? (
             <ManagerReviewPanel

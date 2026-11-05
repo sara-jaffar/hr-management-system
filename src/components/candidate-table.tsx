@@ -80,7 +80,7 @@ export function CandidateTable({ rows, canManage, jobId, jobOpen }: Props) {
     );
   }
 
-  const columnCount = canManage ? 8 : 7;
+  const columnCount = 6;
 
   return (
     <section className="panel workflow-table-panel candidate-table-panel" aria-labelledby="candidates-heading">
@@ -134,11 +134,9 @@ export function CandidateTable({ rows, canManage, jobId, jobOpen }: Props) {
               {sortHeader("Candidate", "name")}
               {sortHeader("Match", "score")}
               <th scope="col">Stage</th>
-              <th scope="col">Required skills</th>
-              <th scope="col">Missing</th>
+              <th scope="col">Skills</th>
               {sortHeader("Experience", "years")}
-              {canManage ? <th scope="col">Decision</th> : null}
-              <th scope="col">CV</th>
+              <th scope="col" className="col-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -147,51 +145,63 @@ export function CandidateTable({ rows, canManage, jobId, jobOpen }: Props) {
               const covered = required.filter((s) => s.credit > 0).length;
               return (
                 <tr key={r.candidateId}>
-                  <th scope="row" className="candidate-cell">
-                    <Link className="name-button" href={`/recruitment/${jobId}/candidates/${r.candidateId}`}>
-                      {r.displayName}
-                      <span className="sr-only">: view score details</span>
-                    </Link>
-                    <span className="sub-line">{r.profile.contact.email ?? r.fileName}</span>
-                    {r.needsReanalysis ? <span className="chip chip-soft">Older analysis</span> : null}
+                  <th scope="row">
+                    <div className="candidate-cell">
+                      <Link className="name-button" href={`/recruitment/${jobId}/candidates/${r.candidateId}`}>
+                        {r.displayName}
+                        <span className="sr-only">: view score details</span>
+                      </Link>
+                      <span className="sub-line">{r.profile.contact.email ?? r.fileName}</span>
+                      {r.needsReanalysis ? <span className="chip chip-soft">Older analysis</span> : null}
+                    </div>
                   </th>
                   <td>
                     <div className="match-cell">
-                      <span className="match-score">{r.score}%</span>
+                      <span className="match-head">
+                        <span className="match-score">{r.score}%</span>
+                        <span className={`status-pill ${BAND_CLASS[r.band]}`}>{BAND_LABEL[r.band]}</span>
+                      </span>
                       <div className="match-bar" role="img" aria-label={`Match ${r.score} percent, ${BAND_LABEL[r.band]}`}>
                         <span className={`band-${r.band}`} style={{ width: `${r.score}%` }} />
                       </div>
-                      <span className={`status-pill ${BAND_CLASS[r.band]}`}>{BAND_LABEL[r.band]}</span>
                     </div>
                   </td>
                   <td>
                     <span className={`status-pill ${STAGE_CLASS[r.stage]}`}>{STAGE_LABEL[r.stage]}</span>
                   </td>
-                  <td className="tabular">
-                    {covered} of {required.length}
-                  </td>
                   <td>
-                    {r.missing.length === 0 ? (
-                      <span className="cv-muted">None</span>
-                    ) : (
-                      <div className="chip-row">
-                        {r.missing.slice(0, 3).map((s) => (
-                          <span className="chip chip-missing" key={s}>{s}</span>
-                        ))}
-                        {r.missing.length > 3 ? <span className="chip chip-soft">+{r.missing.length - 3}</span> : null}
-                      </div>
-                    )}
+                    <div className="skills-cell">
+                      <span className="tabular">{covered} of {required.length} required</span>
+                      {r.missing.length > 0 ? (
+                        <span className="skills-missing">
+                          Missing: {r.missing.slice(0, 2).join(", ")}
+                          {r.missing.length > 2 ? ` +${r.missing.length - 2}` : ""}
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="tabular">
                     {r.breakdown.experienceYears} yrs{r.breakdown.experienceEstimated ? " (est.)" : ""}
                   </td>
-                  {canManage ? (
-                    <td>
-                      <CandidateStageActions matchId={r.matchId} stage={r.stage} name={r.displayName} jobOpen={jobOpen} />
-                    </td>
-                  ) : null}
-                  <td>
-                    <CandidateActions candidateId={r.candidateId} name={r.displayName} hasFile={r.hasFile} canManage={canManage} compact />
+                  <td className="col-actions">
+                    <div className="row-action-group">
+                      <CandidateActions
+                        candidateId={r.candidateId}
+                        name={r.displayName}
+                        hasFile={r.hasFile}
+                        canManage={canManage}
+                        compact
+                      />
+                      {canManage ? (
+                        <CandidateStageActions
+                          matchId={r.matchId}
+                          stage={r.stage}
+                          name={r.displayName}
+                          jobOpen={jobOpen}
+                          variant="icon"
+                        />
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               );

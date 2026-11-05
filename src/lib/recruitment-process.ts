@@ -1,6 +1,7 @@
 import type { ApplicationStage, ManagerDecision } from "@/generated/prisma/enums";
 
 export const PROCESS_STEPS = ["Shortlisted", "Manager review", "Pick a time", "Interview", "Offer", "Hired"] as const;
+export const PROCESS_STEP_STATUS_CLASS = ["status-approved", "status-pending", "status-pending", "status-approved", "status-approved", "status-approved"] as const;
 
 export type ProcessState = { active: number; tone: "normal" | "declined"; done: boolean };
 

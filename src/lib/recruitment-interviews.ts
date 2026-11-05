@@ -205,6 +205,8 @@ export type ReviewRow = {
   score: number;
   band: Band;
   state: ReviewState;
+  stage: ApplicationStage;
+  decision: ManagerDecision | null;
   updatedAt: string;
 };
 
@@ -249,6 +251,8 @@ export async function listMyReviews(): Promise<ReviewRow[]> {
       score: result.score,
       band: result.band,
       state,
+      stage: m.stage,
+      decision: m.managerDecision,
       updatedAt: m.stageUpdatedAt.toISOString(),
     });
   }
