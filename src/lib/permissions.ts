@@ -90,6 +90,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "profile:view-all",
   ],
   MANAGER: [
+    "dashboard:view",
     "workspace:view",
     "account:password-change",
     "employee:view-all",
