@@ -2,7 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { UserCheck, UserMinus, UserX, Undo2 } from "lucide-react";
 import { setApplicationStage } from "@/app/actions/recruitment";
+import { ActionDialog } from "@/components/action-dialog";
+import { ActionButton } from "@/components/row-actions";
 import type { ApplicationStage } from "@/generated/prisma/enums";
 
 type Props = {
@@ -10,14 +13,15 @@ type Props = {
   stage: ApplicationStage;
   name: string;
   jobOpen: boolean;
+  /** "icon" for table rows, "full" (default) for the candidate page. */
+  variant?: "icon" | "full";
 };
 
 type Target = "SUGGESTED" | "SHORTLISTED" | "REJECTED" | "WITHDRAWN";
 
-export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) {
+export function CandidateStageActions({ matchId, stage, name, jobOpen, variant = "full" }: Props) {
   const router = useRouter();
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState("");
+  const [dialog, setDialog] = useState<"reject" | "withdraw" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -29,10 +33,14 @@ export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) 
         setMessage(result.message);
         return;
       }
-      setRejecting(false);
-      setReason("");
+      setDialog(null);
       router.refresh();
     });
+  }
+
+  function closeDialog() {
+    setDialog(null);
+    setMessage(null);
   }
 
   const canShortlist = stage === "SUGGESTED" && jobOpen;
@@ -41,63 +49,85 @@ export function CandidateStageActions({ matchId, stage, name, jobOpen }: Props) 
   const canWithdraw = stage === "OFFERED";
 
   // Interview, offer and hire have their own panels, so nothing else to show for the rest.
-  if (!canShortlist && !canUnshortlist && !canReject && !canWithdraw) return <span className="cv-muted">-</span>;
-
-  if (rejecting) {
-    return (
-      <div className="cv-actions">
-        <label className="sr-only" htmlFor={`reject-${matchId}`}>Reason for rejecting {name}</label>
-        <input
-          id={`reject-${matchId}`}
-          type="text"
-          maxLength={500}
-          placeholder="Reason (required)"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          disabled={pending}
-        />
-        <button className="danger-button" type="button" disabled={pending || !reason.trim()} onClick={() => move("REJECTED", reason)}>
-          {pending ? "Working..." : "Confirm"}
-        </button>
-        <button className="secondary-button" type="button" disabled={pending} onClick={() => setRejecting(false)}>
-          Cancel
-        </button>
-        <span className="cv-message" role="status">{message}</span>
-      </div>
-    );
+  if (!canShortlist && !canUnshortlist && !canReject && !canWithdraw) {
+    return variant === "icon" ? null : <span className="cv-muted">No actions available</span>;
   }
 
   return (
-    <div className="cv-actions">
-      {canShortlist ? (
-        <button className="secondary-button" type="button" disabled={pending} onClick={() => move("SHORTLISTED")} aria-label={`Shortlist ${name}`}>
-          {pending ? "Working..." : "Shortlist"}
-        </button>
+    <>
+      <div className="stage-actions">
+        {canShortlist ? (
+          <ActionButton
+            variant={variant}
+            tone="primary"
+            icon={UserCheck}
+            label={`Shortlist ${name}`}
+            text={pending ? "Working..." : "Shortlist"}
+            disabled={pending}
+            onClick={() => move("SHORTLISTED")}
+          />
+        ) : null}
+        {canUnshortlist ? (
+          <ActionButton
+            variant={variant}
+            icon={UserMinus}
+            label={`Remove ${name} from the shortlist`}
+            text={pending ? "Working..." : "Unshortlist"}
+            disabled={pending}
+            onClick={() => move("SUGGESTED")}
+          />
+        ) : null}
+        {canWithdraw ? (
+          <ActionButton
+            variant={variant}
+            icon={Undo2}
+            label={`${name} declined the offer`}
+            text="Declined offer"
+            disabled={pending}
+            onClick={() => setDialog("withdraw")}
+          />
+        ) : null}
+        {canReject ? (
+          <ActionButton
+            variant={variant}
+            tone="danger"
+            icon={UserX}
+            label={`Reject ${name}`}
+            text="Reject"
+            disabled={pending}
+            onClick={() => setDialog("reject")}
+          />
+        ) : null}
+        {message && !dialog ? <span className="cv-message" role="status">{message}</span> : null}
+      </div>
+
+      {dialog === "reject" ? (
+        <ActionDialog
+          title={`Reject ${name}?`}
+          description="They will be moved to Rejected. The reason is saved in their history and is not sent to the candidate."
+          reasonLabel="Reason for rejecting"
+          reasonPlaceholder="For example: missing required backend experience"
+          confirmLabel="Reject candidate"
+          pendingLabel="Rejecting..."
+          tone="danger"
+          pending={pending}
+          error={message}
+          onConfirm={(reason) => move("REJECTED", reason)}
+          onClose={closeDialog}
+        />
       ) : null}
-      {canUnshortlist ? (
-        <button className="secondary-button" type="button" disabled={pending} onClick={() => move("SUGGESTED")} aria-label={`Remove ${name} from the shortlist`}>
-          {pending ? "Working..." : "Unshortlist"}
-        </button>
+
+      {dialog === "withdraw" ? (
+        <ActionDialog
+          title="Mark offer as declined?"
+          description={`This records that ${name} declined the offer and closes their application.`}
+          confirmLabel="Mark as declined"
+          pending={pending}
+          error={message}
+          onConfirm={() => move("WITHDRAWN", "Candidate declined the offer")}
+          onClose={closeDialog}
+        />
       ) : null}
-      {canWithdraw ? (
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            if (window.confirm(`Mark ${name} as having declined the offer?`)) move("WITHDRAWN", "Candidate declined the offer");
-          }}
-          aria-label={`${name} declined the offer`}
-        >
-          Declined offer
-        </button>
-      ) : null}
-      {canReject ? (
-        <button className="danger-button" type="button" disabled={pending} onClick={() => setRejecting(true)} aria-label={`Reject ${name}`}>
-          Reject
-        </button>
-      ) : null}
-      <span className="cv-message" role="status">{message}</span>
-    </div>
+    </>
   );
 }
