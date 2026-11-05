@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
 import { requirePermission } from "@/lib/auth-authorization";
 import { listMyReviews } from "@/lib/recruitment-interviews";
-import { REVIEW_STATE_CLASS, REVIEW_STATE_LABEL, needsAction } from "@/lib/recruitment-process";
+import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL, needsAction, processState } from "@/lib/recruitment-process";
 import { BAND_LABEL } from "@/lib/score";
 
 export const instant = false;
@@ -64,7 +64,14 @@ export default async function ReviewListPage() {
                       <th scope="row">{r.candidateName}</th>
                       <td>{r.jobTitle}</td>
                       <td><span className={`status-pill band-pill-${r.band}`}>{r.score}% · {BAND_LABEL[r.band]}</span></td>
-                      <td><span className={`status-pill ${REVIEW_STATE_CLASS[r.state]}`}>{REVIEW_STATE_LABEL[r.state]}</span></td>
+                      {(() => {
+                        const progress = processState(r.stage, r.decision);
+                        const label = progress ? PROCESS_STEPS[progress.active] : REVIEW_STATE_LABEL[r.state];
+                        const statusClass = progress
+                          ? progress.tone === "declined" ? "status-rejected" : PROCESS_STEP_STATUS_CLASS[progress.active]
+                          : REVIEW_STATE_CLASS[r.state];
+                        return <td><span className={`status-pill ${statusClass}`}>{label}</span></td>;
+                      })()}
                       <td>
                         <Link className="table-action-link" href={`/recruitment/review/${r.matchId}`}>
                           {needsAction(r.state) ? "Review" : "View"}

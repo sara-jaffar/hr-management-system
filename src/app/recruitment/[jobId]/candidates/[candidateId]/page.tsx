@@ -97,9 +97,9 @@ export default async function CandidatePage({
                 <h1>{row.displayName}</h1>
                 {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
                 {row.displayName !== row.fileName ? <p className="dialog-sub">File: {row.fileName}</p> : null}
-                <p className="candidate-stage-line">
-                  Current status <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
-                </p>
+                <div className="candidate-status-row">
+                  <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
+                </div>
               </div>
               <div className={`candidate-score candidate-score-${row.band}`}>
                 <strong aria-label={`Match score ${row.score} percent`}>{row.score}%</strong>

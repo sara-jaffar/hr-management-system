@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { LocalDateTime } from "@/components/local-date-time";
@@ -57,17 +58,14 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
               <p className="eyebrow">{job.title.toUpperCase()}</p>
               <h1>{candidate.displayName}</h1>
               {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
-              <p className="candidate-stage-line">
-                Current status <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
+              <div className="candidate-status-row">
+                <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
                 {candidate.hasFile ? (
-                  <>
-                    {" "}
-                    <a className="cv-link" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
-                      Open CV
-                    </a>
-                  </>
+                  <a className="cv-link cv-action-button" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
+                    <FileText aria-hidden="true" size={15} /> Open CV
+                  </a>
                 ) : null}
-              </p>
+              </div>
             </div>
             <div className="dialog-score">
               <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
