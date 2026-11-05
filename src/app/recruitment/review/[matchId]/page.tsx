@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CandidateActions } from "@/components/candidate-actions";
 import { CandidateStageActions } from "@/components/candidate-stage-actions";
-import { InterviewDetailsDialog } from "@/components/interview-details-dialog";
 import { LocalDateTime } from "@/components/local-date-time";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
@@ -66,16 +65,10 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                 {candidate.displayName !== candidate.fileName ? <p className="dialog-sub">File: {candidate.fileName}</p> : null}
                 <div className="candidate-status-row">
                   <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
-                  {state === "INTERVIEW" && interview ? (
-                    <InterviewDetailsDialog
-                      scheduledAt={interview.scheduledAt}
-                      status={interview.status}
-                      interviewerName={interview.interviewerName}
-                      mode={interview.mode}
-                      durationMin={interview.durationMin}
-                      locationOrLink={interview.locationOrLink}
-                      interviewHref={interview.mine ? `/recruitment/interviews/${interview.id}` : undefined}
-                    />
+                  {state === "INTERVIEW" && interview?.mine ? (
+                    <Link className="secondary-button btn-sm" href={`/recruitment/interviews/${interview.id}`}>
+                      Open interview
+                    </Link>
                   ) : null}
                 </div>
               </div>
@@ -180,7 +173,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             ) : null}
 
             {state === "INTERVIEW" && interview ? (
-              <p className="dialog-sub">The interview is scheduled. Use the interview details button in the candidate card to view the booking.</p>
+              <p className="dialog-sub">The interview is scheduled. Open the interview card above to view the booking and feedback.</p>
             ) : null}
 
             {state === "OFFERED" ? <p className="dialog-sub">{isHr ? "An offer has been made to this candidate." : "HR made an offer to this candidate."}</p> : null}

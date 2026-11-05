@@ -47,7 +47,8 @@ export default async function InterviewPage({ params }: { params: Promise<{ inte
           </Link>
 
           <header className="panel candidate-hero">
-            <div>
+            <div className="candidate-hero-top">
+              <div className="candidate-identity">
               <p className="eyebrow">INTERVIEW · {job.title.toUpperCase()}</p>
               <h1>{candidate.displayName}</h1>
               {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
@@ -55,21 +56,20 @@ export default async function InterviewPage({ params }: { params: Promise<{ inte
                 <LocalDateTime iso={interview.scheduledAt} /> · {MODE_LABEL[interview.mode]} · {interview.durationMin} min
                 {interview.locationOrLink ? ` · ${interview.locationOrLink}` : ""}
               </p>
-              <p className="dialog-sub">
+              <div className="candidate-status-row">
                 <span className={`status-pill ${INTERVIEW_STATUS_CLASS[interview.status]}`}>{INTERVIEW_STATUS_LABEL[interview.status]}</span>
                 {candidate.hasFile ? (
-                  <>
-                    {" "}
-                    <a className="cv-link" href={`/recruitment/interviews/${interview.id}/cv`} target="_blank" rel="noopener noreferrer">
-                      Open CV
-                    </a>
-                  </>
+                  <a className="cv-link cv-action-button" href={`/recruitment/interviews/${interview.id}/cv`} target="_blank" rel="noopener noreferrer">
+                    Open CV
+                  </a>
                 ) : null}
-              </p>
-            </div>
-            <div className="dialog-score">
+              </div>
+              </div>
+              <div className={`candidate-score candidate-score-${candidate.band}`}>
               <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
               <span className={`status-pill band-pill-${candidate.band}`}>{BAND_LABEL[candidate.band]} match</span>
+              <small>Resume match</small>
+              </div>
             </div>
           </header>
 

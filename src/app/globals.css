@@ -802,13 +802,6 @@ th:last-child, td:last-child { padding-right: 20px; }
 .candidate-score-weak { background: #fff3f1; border-color: #efc9c3; }
 .candidate-score-weak strong { color: var(--ds-danger); }
 .candidate-action-bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 18px; border-top: 1px solid var(--ds-line); }
-.candidate-interview-summary { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; color: var(--ds-ink-2); background: #eef6ff; border: 1px solid #c9def5; border-radius: 10px; font-size: 13px; }
-.interview-details-button { padding: 0; color: #2563a8; background: transparent; border: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.interview-details-button:hover { color: #174878; }
-.interview-details-list { display: grid; gap: 12px; margin: 0 0 20px; }
-.interview-details-list div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: start; padding-bottom: 10px; border-bottom: 1px solid var(--ds-line); }
-.interview-details-list dt { color: var(--ds-ink-3); font-size: 13px; font-weight: 700; }
-.interview-details-list dd { margin: 0; color: var(--ds-ink); overflow-wrap: anywhere; }
 .candidate-delete-button { padding: 0 12px; }
 .candidate-file-actions, .candidate-stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .candidate-stage-actions { justify-content: flex-end; }
