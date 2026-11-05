@@ -13,7 +13,7 @@ import { InterviewPanel } from "@/components/interview-panel";
 import { getPipelinePanel } from "@/lib/recruitment-interviews";
 import { ManagerReviewPanel } from "@/components/manager-review-panel";
 import { ProcessSteps } from "@/components/process-steps";
-import { processState } from "@/lib/recruitment-process";
+import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState } from "@/lib/recruitment-process";
 
 export const instant = false;
 
@@ -63,6 +63,12 @@ export default async function CandidatePage({
     panel?.review.decision ?? null,
     panel ? panel.review.managerName !== null : true,
   );
+  const processLabel = progress ? PROCESS_STEPS[progress.active] : STAGE_LABEL[row.stage];
+  const processStatusClass = progress
+    ? progress.tone === "declined"
+      ? "status-rejected"
+      : PROCESS_STEP_STATUS_CLASS[progress.active]
+    : STAGE_CLASS[row.stage];
   const contact = profile.contact;
   const hasContact = Boolean(contact.email || contact.phone || contact.location || contact.links.length > 0);
 
@@ -91,8 +97,8 @@ export default async function CandidatePage({
                 <h1>{row.displayName}</h1>
                 {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
                 {row.displayName !== row.fileName ? <p className="dialog-sub">File: {row.fileName}</p> : null}
-                <p className="dialog-sub">
-                  Stage: <span className={`status-pill ${STAGE_CLASS[row.stage]}`}>{STAGE_LABEL[row.stage]}</span>
+                <p className="candidate-stage-line">
+                  Current status <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
                 </p>
               </div>
               <div className={`candidate-score candidate-score-${row.band}`}>

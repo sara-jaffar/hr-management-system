@@ -786,6 +786,7 @@ th:last-child, td:last-child { padding-right: 20px; }
 .candidate-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .candidate-identity { min-width: 0; }
 .candidate-hero h1 { font-size: 28px; }
+.candidate-stage-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--ds-ink-3); font-size: 13px; font-weight: 650; }
 .candidate-score {
   display: grid; flex: 0 0 148px; justify-items: center; gap: 6px; padding: 14px 12px;
   border: 1px solid var(--ds-line); border-radius: var(--ds-radius); text-align: center;
@@ -803,6 +804,7 @@ th:last-child, td:last-child { padding-right: 20px; }
 .candidate-stage-actions { justify-content: flex-end; }
 .candidate-file-actions .action-row { margin-top: 0; }
 .candidate-file-actions .action-feedback { flex-basis: 100%; margin-top: 0; }
+.candidate-file-actions .cv-link { min-height: 34px; padding: 0 14px; border: 1px solid #cfe0d4; font-size: 13px; }
 .candidate-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 20px; }
 .candidate-main, .candidate-side { display: grid; gap: 20px; min-width: 0; }
 .candidate-section { display: grid; gap: 12px; padding: 22px; }
