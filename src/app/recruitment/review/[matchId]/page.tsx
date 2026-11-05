@@ -67,7 +67,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                   <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
                   {state === "INTERVIEW" && interview?.mine ? (
                     <Link className="secondary-button btn-sm" href={`/recruitment/interviews/${interview.id}`}>
-                      Open interview
+                      Interview workspace
                     </Link>
                   ) : null}
                 </div>

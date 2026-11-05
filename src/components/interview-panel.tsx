@@ -12,7 +12,7 @@ import type { ActionResult } from "@/lib/recruitment-failure";
 import type { InterviewItem, InterviewerOption } from "@/lib/recruitment-interviews";
 import {
   INTERVIEW_STATUS_CLASS,
-  INTERVIEW_STATUS_LABEL,
+  interviewStatusLabel,
   MODE_LABEL,
 } from "@/lib/recruitment-labels";
 
@@ -138,7 +138,7 @@ export function InterviewPanel({
           <li className="ip-item" key={i.id}>
             <div className="ip-row">
               <strong><LocalDateTime iso={i.scheduledAt} /></strong>
-              <span className={`status-pill ${INTERVIEW_STATUS_CLASS[i.status]}`}>{INTERVIEW_STATUS_LABEL[i.status]}</span>
+              <span className={`status-pill ${INTERVIEW_STATUS_CLASS[i.status]}`}>{interviewStatusLabel(i.status, i.scheduledAt)}</span>
             </div>
             <p className="ip-meta">
               {MODE_LABEL[i.mode]} · {i.durationMin} min · with {i.interviewerName}

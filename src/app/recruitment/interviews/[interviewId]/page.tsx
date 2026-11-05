@@ -8,6 +8,7 @@ import { getMyInterview } from "@/lib/recruitment-interviews";
 import {
   INTERVIEW_STATUS_CLASS,
   INTERVIEW_STATUS_LABEL,
+  interviewStatusLabel,
   MODE_LABEL,
   RECOMMENDATION_LABEL,
 } from "@/lib/recruitment-labels";
@@ -57,7 +58,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ inte
                 {interview.locationOrLink ? ` · ${interview.locationOrLink}` : ""}
               </p>
               <div className="candidate-status-row">
-                <span className={`status-pill ${INTERVIEW_STATUS_CLASS[interview.status]}`}>{INTERVIEW_STATUS_LABEL[interview.status]}</span>
+                <span className={`status-pill ${INTERVIEW_STATUS_CLASS[interview.status]}`}>{interviewStatusLabel(interview.status, interview.scheduledAt)}</span>
                 {candidate.hasFile ? (
                   <a className="cv-link cv-action-button" href={`/recruitment/interviews/${interview.id}/cv`} target="_blank" rel="noopener noreferrer">
                     Open CV

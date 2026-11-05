@@ -71,6 +71,11 @@ export const INTERVIEW_STATUS_CLASS: Record<InterviewStatus, string> = {
   NO_SHOW: "status-rejected",
 };
 
+export function interviewStatusLabel(status: InterviewStatus, scheduledAt: string | Date): string {
+  if (status === "SCHEDULED" && new Date(scheduledAt).getTime() > Date.now()) return "Waiting for interview";
+  return INTERVIEW_STATUS_LABEL[status];
+}
+
 export const RECOMMENDATION_LABEL: Record<InterviewRecommendation, string> = {
   STRONG_YES: "Strong yes",
   YES: "Yes",
