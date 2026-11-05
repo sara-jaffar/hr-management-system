@@ -17,6 +17,7 @@ type Props = {
   afterDeleteHref?: string;
   cvHref?: string;
   downloadHref?: string;
+  interviewHref?: string;
 };
 
 export function CandidateActions({
@@ -29,6 +30,7 @@ export function CandidateActions({
   afterDeleteHref,
   cvHref = `/recruitment/cv/${candidateId}`,
   downloadHref = `/recruitment/cv/${candidateId}?download=1`,
+  interviewHref,
 }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -97,6 +99,11 @@ export function CandidateActions({
             >
               Download
             </a>
+            {interviewHref ? (
+              <a className="primary-button btn-sm candidate-workspace-button" href={interviewHref}>
+                Interview workspace
+              </a>
+            ) : null}
           </>
         ) : (
           <span className="cv-muted">No file stored</span>

@@ -803,6 +803,7 @@ th:last-child, td:last-child { padding-right: 20px; }
 .candidate-score-weak strong { color: var(--ds-danger); }
 .candidate-action-bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 18px; border-top: 1px solid var(--ds-line); }
 .candidate-delete-button { padding: 0 12px; }
+.candidate-workspace-button { margin-left: auto; }
 .candidate-file-actions, .candidate-stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .candidate-stage-actions { justify-content: flex-end; }
 .candidate-file-actions .action-row { margin-top: 0; }

@@ -65,11 +65,6 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                 {candidate.displayName !== candidate.fileName ? <p className="dialog-sub">File: {candidate.fileName}</p> : null}
                 <div className="candidate-status-row">
                   <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
-                  {state === "INTERVIEW" && interview?.mine ? (
-                    <Link className="secondary-button btn-sm" href={`/recruitment/interviews/${interview.id}`}>
-                      Interview workspace
-                    </Link>
-                  ) : null}
                 </div>
               </div>
               <div className={`candidate-score candidate-score-${candidate.band}`}>
@@ -87,6 +82,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                   canManage={canManage}
                   cvHref={`/recruitment/review/${detail.matchId}/cv`}
                   downloadHref={`/recruitment/review/${detail.matchId}/cv?download=1`}
+                  interviewHref={state === "INTERVIEW" && interview?.mine ? `/recruitment/interviews/${interview.id}` : undefined}
                   afterDeleteHref="/recruitment/review"
                 />
               </div>
