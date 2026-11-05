@@ -25,8 +25,11 @@ export function InterviewDetailsDialog({
 }: Props) {
   const [open, setOpen] = useState(false);
   const when = new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
     timeZoneName: "short",
   }).format(new Date(scheduledAt));
 
@@ -36,7 +39,6 @@ export function InterviewDetailsDialog({
         <span className={`status-pill ${INTERVIEW_STATUS_CLASS[status]}`}>
           {INTERVIEW_STATUS_LABEL[status]}
         </span>
-        <span>{when}</span>
         <button className="interview-details-button" type="button" onClick={() => setOpen(true)}>
           View interview details
         </button>
