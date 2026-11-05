@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { requireRole } from "@/lib/auth-authorization";
 import { prisma } from "@/lib/prisma";
 import { listMyInterviews } from "@/lib/recruitment-interviews";
 import { listMyJobRequests } from "@/lib/recruitment-queries";
+import { getRecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
 import { asStrings } from "@/lib/score";
 
 export const instant = false;
@@ -37,18 +39,13 @@ export default async function ManagerPage() {
   const teamIds = team.map((member) => member.id);
   const activeTeam = team.filter((member) => member.status === "ACTIVE");
   const activeTeamIds = activeTeam.map((member) => member.id);
-  const [attendanceToday, pendingLeave, onLeaveToday, upcomingLeave, jobRequests, interviews] = manager
+  const [attendanceToday, pendingLeave, upcomingLeave, jobRequests, interviews, recruitmentCounts] = manager
     ? await Promise.all([
         prisma.attendanceRecord.findMany({
           where: { employeeId: { in: activeTeamIds }, date: today },
           select: { employeeId: true, status: true },
         }),
         prisma.leaveRequest.count({ where: { employeeId: { in: teamIds }, status: "PENDING" } }),
-        prisma.leaveRequest.findMany({
-          where: { employeeId: { in: teamIds }, status: "APPROVED", startDate: { lte: today }, endDate: { gte: today } },
-          distinct: ["employeeId"],
-          select: { employeeId: true },
-        }),
         prisma.leaveRequest.findMany({
           where: { employeeId: { in: teamIds }, status: "APPROVED", startDate: { gte: today } },
           orderBy: { startDate: "asc" },
@@ -64,8 +61,9 @@ export default async function ManagerPage() {
         }),
         listMyJobRequests(),
         listMyInterviews(),
+        getRecruitmentInboxCounts(),
       ])
-    : [[], 0, [], [], [], []];
+    : [[], 0, [], [], [], { candidates: 0, interviews: 0 }];
   const presentToday = attendanceToday.filter((record) => record.status === "PRESENT" || record.status === "LATE").length;
   const lateToday = attendanceToday.filter((record) => record.status === "LATE").length;
   const absentToday = attendanceToday.filter((record) => record.status === "ABSENT").length;
@@ -97,37 +95,16 @@ export default async function ManagerPage() {
             </div>
           ) : (
             <>
-              <section className="stats-grid" aria-label="Team summary">
-                <article className="stat-card">
-                  <span className="stat-label">Active team</span>
-                  <strong className="stat-value">{activeTeam.length}</strong>
-                  <div className="stat-foot"><span>{team.length} direct report{team.length === 1 ? "" : "s"} total</span></div>
-                </article>
-                <article className="stat-card">
-                  <span className="stat-label">Present today</span>
-                  <strong className="stat-value">{presentToday}</strong>
-                  <div className="stat-foot"><span>{lateToday} late · {absentToday} absent</span></div>
-                </article>
-                <article className="stat-card">
-                  <span className="stat-label">Pending leave</span>
-                  <strong className="stat-value">{pendingLeave}</strong>
-                  <div className="stat-foot"><span>Requests needing your review</span></div>
-                </article>
-                <article className="stat-card">
-                  <span className="stat-label">On leave today</span>
-                  <strong className="stat-value">{onLeaveToday.length}</strong>
-                  <div className="stat-foot"><span>{unrecordedToday} attendance record{unrecordedToday === 1 ? "" : "s"} missing</span></div>
-                </article>
-              </section>
-
-              <section className="overview-links" aria-label="Manager workspace shortcuts">
-                <Link className="overview-link-card" href="/employees"><span className="overview-link-kicker">PEOPLE</span><strong>My team</strong><span>Review direct reports, roles, skills, and readiness.</span></Link>
-                <Link className="overview-link-card" href="/attendance"><span className="overview-link-kicker">TIME</span><strong>Attendance</strong><span>See today&apos;s register and manage team records.</span></Link>
-                <Link className="overview-link-card" href="/leave?tab=team"><span className="overview-link-kicker">TIME OFF</span><strong>Team leave</strong><span>{pendingLeave} request{pendingLeave === 1 ? "" : "s"} waiting for your decision.</span></Link>
-                <Link className="overview-link-card" href="/recruitment/requests"><span className="overview-link-kicker">HIRING</span><strong>Job requests</strong><span>{openJobRequests} active request{openJobRequests === 1 ? "" : "s"} created by you.</span></Link>
-                <Link className="overview-link-card" href="/recruitment/review"><span className="overview-link-kicker">CANDIDATES</span><strong>Candidate reviews</strong><span>Review shortlisted candidates for your department.</span></Link>
-                <Link className="overview-link-card" href="/recruitment/interviews"><span className="overview-link-kicker">SCHEDULE</span><strong>My interviews</strong><span>{waitingInterviews} interview{waitingInterviews === 1 ? "" : "s"} waiting for feedback.</span></Link>
-                <Link className="overview-link-card" href="/profile"><span className="overview-link-kicker">ACCOUNT</span><strong>My profile</strong><span>Keep your own profile and account information current.</span></Link>
+              <section className="task-panel" aria-label="Manager tasks to complete">
+                <div className="task-panel-heading"><div><h2>Tasks to complete</h2><p>Open a task to continue in its full workspace.</p></div></div>
+                <div className="task-list">
+                  {pendingLeave > 0 ? <Link className="task-row" href="/leave?tab=team&status=PENDING"><span className="task-row-copy"><strong>Review team leave requests</strong><small>{pendingLeave} request{pendingLeave === 1 ? "" : "s"} waiting for your decision</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
+                  {unrecordedToday > 0 ? <Link className="task-row" href="/attendance"><span className="task-row-copy"><strong>Complete team attendance</strong><small>{unrecordedToday} active record{unrecordedToday === 1 ? "" : "s"} not recorded today</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
+                  {recruitmentCounts.candidates > 0 ? <Link className="task-row" href="/recruitment/review"><span className="task-row-copy"><strong>Review shortlisted candidates</strong><small>{recruitmentCounts.candidates} candidate{recruitmentCounts.candidates === 1 ? "" : "s"} need your decision</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
+                  {waitingInterviews > 0 ? <Link className="task-row" href="/recruitment/interviews"><span className="task-row-copy"><strong>Complete interview feedback</strong><small>{waitingInterviews} interview{waitingInterviews === 1 ? "" : "s"} waiting for your feedback</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
+                  {incompleteProfiles > 0 ? <Link className="task-row" href="/employees"><span className="task-row-copy"><strong>Follow up on team profiles</strong><small>{incompleteProfiles} direct report{incompleteProfiles === 1 ? "" : "s"} need profile information</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
+                  {pendingLeave === 0 && unrecordedToday === 0 && recruitmentCounts.candidates === 0 && waitingInterviews === 0 && incompleteProfiles === 0 ? <p className="task-empty"><strong>You&apos;re all caught up</strong><span>There are no manager tasks waiting for you.</span></p> : null}
+                </div>
               </section>
 
               <section className="dashboard-summary-grid">

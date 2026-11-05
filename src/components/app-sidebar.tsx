@@ -45,8 +45,8 @@ const navigation: readonly {
   permission: Permission;
   count?: string;
 }[] = [
-  { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
   { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
+  { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
