@@ -10,7 +10,7 @@ import { createEmployeeSchema, employeeIdSchema, updateEmployeeSchema } from "@/
 
 const listEmployeesSchema = z.object({
   search: z.string().trim().max(100).default(""),
-  status: z.enum(["ALL", "ACTIVE", "ON_LEAVE", "TERMINATED"]).default("ALL"),
+  status: z.enum(["CURRENT", "ALL", "ACTIVE", "ON_LEAVE", "TERMINATED"]).default("CURRENT"),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -98,7 +98,11 @@ export async function listEmployees(input: unknown) {
   const where = {
     ...scope,
     deletedAt: null,
-    ...(status === "ALL" ? {} : { status: status as EmployeeStatus }),
+    ...(status === "CURRENT"
+      ? { status: { in: [EmployeeStatus.ACTIVE, EmployeeStatus.ON_LEAVE] } }
+      : status === "ALL"
+        ? {}
+        : { status: status as EmployeeStatus }),
     ...(search
       ? {
           OR: [
@@ -262,6 +266,10 @@ export async function deactivateEmployee(input: unknown) {
     await transaction.employee.update({
       where: { id: target.id },
       data: { status: EmployeeStatus.TERMINATED, deletedAt: new Date() },
+    });
+    await transaction.user.update({
+      where: { id: target.userId },
+      data: { status: "DISABLED" },
     });
     await transaction.leaveRequest.updateMany({
       where: { employeeId: target.id, status: "PENDING" },

@@ -53,7 +53,7 @@ export default async function EmployeePage() {
             <div>
               <p className="eyebrow">MY WORKSPACE</p>
               <h1>{session.user.name}</h1>
-              <p className="page-subtitle">Your profile, attendance, leave allowance, and payslips.</p>
+              <p className="page-subtitle">Your profile, attendance, and leave allowance.</p>
             </div>
             {employee ? (
               <span className={`status-pill status-${employee.status.toLowerCase()}`}>{employee.status.replace("_", " ")}</span>
@@ -63,7 +63,7 @@ export default async function EmployeePage() {
           </div>
 
           {!completion.complete ? (
-            <div className="payroll-warning" role="note">
+            <div className="profile-warning" role="note">
               <p>
                 Your profile is {completion.percent}% complete. Still needed: {completion.missing.join(", ")}.
               </p>
@@ -90,7 +90,7 @@ export default async function EmployeePage() {
             <section className="panel profile-details" aria-label="Assignment status">
               <h2>Waiting for your department</h2>
               <p className="field-hint">
-                HR will place you in a department based on your profile. Attendance, leave and payslips
+                HR will place you in a department based on your profile.                 Attendance and leave
                 become available as soon as that is done.
               </p>
             </section>

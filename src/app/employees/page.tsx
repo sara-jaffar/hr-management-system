@@ -24,7 +24,7 @@ function formatDate(value: string): string {
 function pageUrl(search: string, status: string, page: number): string {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
-  if (status !== "ALL") params.set("status", status);
+  if (status !== "CURRENT") params.set("status", status);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/employees?${query}` : "/employees";
@@ -33,9 +33,9 @@ function pageUrl(search: string, status: string, page: number): string {
 export default async function EmployeesPage({ searchParams }: EmployeesPageProps) {
   const params = await searchParams;
   const search = params.search?.trim() ?? "";
-  const status = ["ALL", "ACTIVE", "ON_LEAVE", "TERMINATED"].includes(params.status ?? "")
-    ? (params.status ?? "ALL")
-    : "ALL";
+  const status = ["CURRENT", "ALL", "ACTIVE", "ON_LEAVE", "TERMINATED"].includes(params.status ?? "")
+    ? (params.status ?? "CURRENT")
+    : "CURRENT";
   const page = Number.isInteger(Number(params.page)) && Number(params.page) > 0
     ? Number(params.page)
     : 1;
@@ -70,10 +70,11 @@ export default async function EmployeesPage({ searchParams }: EmployeesPageProps
             <label className="form-field">
               <span className="sr-only">Status</span>
               <select defaultValue={status} name="status">
-                <option value="ALL">All statuses</option>
+                <option value="CURRENT">Current accounts</option>
+                <option value="ALL">All active records</option>
                 <option value="ACTIVE">Active</option>
                 <option value="ON_LEAVE">On leave</option>
-                <option value="TERMINATED">Terminated</option>
+                <option value="TERMINATED">Deactivated</option>
               </select>
             </label>
             <button className="secondary-button" type="submit">Filter</button>

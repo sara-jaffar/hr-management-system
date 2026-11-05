@@ -13,7 +13,7 @@ export const instant = false;
 export default async function UserManagementPage() {
   const session = await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
   const [result, unassignedUsers, departmentRows] = await Promise.all([
-    listEmployees({ search: "", status: "ALL", page: 1, pageSize: 100 }),
+    listEmployees({ search: "", status: "CURRENT", page: 1, pageSize: 100 }),
     prisma.user.findMany({
       where: {
         status: "ACTIVE",

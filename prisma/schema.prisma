@@ -38,11 +38,6 @@ enum AuditAction {
   DEPARTMENT_CREATED
   DEPARTMENT_UPDATED
   ATTENDANCE_CORRECTED
-  PAYROLL_RUN_CREATED
-  PAYROLL_RUN_FINALIZED
-  PAYROLL_VIEWED
-  PAYSLIP_VIEWED
-  PAYROLL_REVERSAL_CREATED
   LEAVE_REQUESTED
   LEAVE_APPROVED
   LEAVE_REJECTED
@@ -67,11 +62,6 @@ enum EmployeeStatus {
   ACTIVE
   ON_LEAVE
   TERMINATED
-}
-
-enum PayrollRunStatus {
-  DRAFT
-  FINALIZED
 }
 
 enum LeaveApprovalStatus {
@@ -99,12 +89,6 @@ enum LeaveApprovalStage {
   HR
 }
 
-enum PayslipItemKind {
-  BASE_SALARY
-  ALLOWANCE
-  DEDUCTION
-}
-
 model User {
   id                      String            @id
   name                    String
@@ -127,11 +111,10 @@ model User {
   profile                 EmployeeProfile?
   createdDepartments      Department[]      @relation("DepartmentCreator")
   createdPositions        Position[]        @relation("PositionCreator")
-  createdSalaryStructures SalaryStructure[] @relation("SalaryStructureCreator")
-  createdPayrollRuns      PayrollRun[]      @relation("PayrollRunCreator")
-  finalizedPayrollRuns    PayrollRun[]      @relation("PayrollRunFinalizer")
-  createdReversals        PayrollReversal[] @relation("PayrollReversalCreator")
-  leaveApprovals       LeaveApproval[]    @relation("LeaveApprovalApprover")
+  leaveApprovals          LeaveApproval[]   @relation("LeaveApprovalApprover")
+  interviews              Interview[]       @relation("InterviewInterviewer")
+  hires                   JobMatch[]        @relation("JobMatchHire")
+    proposedSlots           InterviewSlot[]   @relation("SlotProposer")
 }
 
 model Session {
@@ -215,33 +198,35 @@ model AuditLog {
 }
 
 model Department {
-  id          String     @id @default(uuid()) @db.Uuid
-  name        String     @unique
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @unique
   description String?
-  managerId   String?    @unique @db.Uuid
+  managerId   String?      @unique @db.Uuid
   createdById String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   deletedAt   DateTime?
-  createdBy   User?      @relation("DepartmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  manager     Employee?  @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
+  createdBy   User?        @relation("DepartmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  manager     Employee?    @relation("DepartmentManager", fields: [managerId], references: [id], onDelete: SetNull)
   employees   Employee[]
   positions   Position[]
+  jobPostings JobPosting[]
 
   @@index([deletedAt])
 }
 
 model Position {
-  id           String     @id @default(uuid()) @db.Uuid
+  id           String       @id @default(uuid()) @db.Uuid
   title        String
-  departmentId String     @db.Uuid
+  departmentId String       @db.Uuid
   createdById  String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
   deletedAt    DateTime?
-  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  createdBy    User?      @relation("PositionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  department   Department   @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy    User?        @relation("PositionCreator", fields: [createdById], references: [id], onDelete: SetNull)
   employees    Employee[]
+  jobPostings  JobPosting[]
 
   @@unique([departmentId, title])
   @@index([deletedAt])
@@ -266,8 +251,6 @@ model Employee {
   directReports     Employee[]         @relation("EmployeeManager")
   managedDepartment Department?        @relation("DepartmentManager")
   attendanceRecords AttendanceRecord[]
-  salaryStructures  SalaryStructure[]
-  payslips          Payslip[]
   leaveRequests     LeaveRequest[]
 
   @@index([departmentId])
@@ -313,124 +296,80 @@ model LeaveRequest {
 }
 
 model LeaveApproval {
-  id            String              @id @default(uuid()) @db.Uuid
-  leaveRequestId String             @db.Uuid
-  stage         LeaveApprovalStage
-  approverId    String?
-  status        LeaveApprovalStatus @default(PENDING)
-  comment       String?             @db.VarChar(500)
-  decidedAt     DateTime?
-  leaveRequest  LeaveRequest        @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
-  approver      User?               @relation("LeaveApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
+  id             String              @id @default(uuid()) @db.Uuid
+  leaveRequestId String              @db.Uuid
+  stage          LeaveApprovalStage
+  approverId     String?
+  status         LeaveApprovalStatus @default(PENDING)
+  comment        String?             @db.VarChar(500)
+  decidedAt      DateTime?
+  leaveRequest   LeaveRequest        @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approver       User?               @relation("LeaveApprovalApprover", fields: [approverId], references: [id], onDelete: SetNull)
 
   @@unique([leaveRequestId, stage])
   @@index([approverId, status])
 }
 
-model SalaryStructure {
-  id                   String    @id @default(uuid()) @db.Uuid
-  employeeId           String    @db.Uuid
-  baseSalaryMinorUnits Int
-  currency             String    @db.VarChar(3)
-  effectiveFrom        DateTime  @db.Date
-  effectiveTo          DateTime? @db.Date
-  createdById          String?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-  employee             Employee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  createdBy            User?     @relation("SalaryStructureCreator", fields: [createdById], references: [id], onDelete: SetNull)
+// ---------------------------------------------------------------------------
+// Recruitment
+// ---------------------------------------------------------------------------
 
-  @@index([employeeId, effectiveFrom])
-  @@index([effectiveTo])
-}
-
-model PayrollRun {
-  id            String           @id @default(uuid()) @db.Uuid
-  month         DateTime         @unique @db.Date
-  status        PayrollRunStatus @default(DRAFT)
-  createdById   String
-  finalizedById String?
-  finalizedAt   DateTime?
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-  createdBy     User             @relation("PayrollRunCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  finalizedBy   User?            @relation("PayrollRunFinalizer", fields: [finalizedById], references: [id], onDelete: Restrict)
-  payslips      Payslip[]
-
-  @@index([status])
-}
-
-model Payslip {
-  id                        String            @id @default(uuid()) @db.Uuid
-  payrollRunId              String            @db.Uuid
-  employeeId                String            @db.Uuid
-  currency                  String            @db.VarChar(3)
-  grossMinorUnits           Int
-  totalDeductionsMinorUnits Int
-  netMinorUnits             Int
-  createdAt                 DateTime          @default(now())
-  updatedAt                 DateTime          @updatedAt
-  payrollRun                PayrollRun        @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
-  employee                  Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
-  items                     PayslipItem[]
-  reversals                 PayrollReversal[]
-
-  @@unique([payrollRunId, employeeId])
-  @@index([employeeId, createdAt])
-}
-
-model PayslipItem {
-  id               String          @id @default(uuid()) @db.Uuid
-  payslipId        String          @db.Uuid
-  kind             PayslipItemKind
-  label            String
-  amountMinorUnits Int
-  createdAt        DateTime        @default(now())
-  payslip          Payslip         @relation(fields: [payslipId], references: [id], onDelete: Restrict)
-
-  @@index([payslipId, kind])
-}
-
-model PayrollReversal {
-  id               String   @id @default(uuid()) @db.Uuid
-  payslipId        String   @db.Uuid
-  amountMinorUnits Int
-  reason           String
-  createdById      String
-  createdAt        DateTime @default(now())
-  payslip          Payslip  @relation(fields: [payslipId], references: [id], onDelete: Restrict)
-  createdBy        User     @relation("PayrollReversalCreator", fields: [createdById], references: [id], onDelete: Restrict)
-
-  @@index([payslipId, createdAt])
-}
-
+// REQUESTED: a manager asked for this job, waiting for HR.
+// OPEN:      approved (or created by HR), candidates are matched against it.
+// CLOSED:    no longer hiring.
+// REJECTED:  HR declined the request.
 enum JobStatus {
+  REQUESTED
   OPEN
   CLOSED
+  REJECTED
+}
+
+// Where one candidate stands for one job. Lives on JobMatch because the same
+// person can be shortlisted for one job and rejected for another.
+enum ApplicationStage {
+  SUGGESTED
+  SHORTLISTED
+  INTERVIEWING
+  OFFERED
+  HIRED
+  REJECTED
+  WITHDRAWN
 }
 
 model JobPosting {
-  id             String     @id @default(cuid())
-  title          String
-  description    String?
-  requiredSkills Json
-  niceToHave     Json
-  minYears       Int        @default(0)
-  status         JobStatus  @default(OPEN)
-  createdById    String
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-  matches        JobMatch[]
+  id              String      @id @default(cuid())
+  title           String
+  description     String?
+  requiredSkills  Json
+  niceToHave      Json
+  minYears        Int         @default(0)
+  headcount       Int         @default(1)
+  status          JobStatus   @default(OPEN)
+  departmentId    String?     @db.Uuid
+  positionId      String?     @db.Uuid
+  createdById     String
+  approvedById    String?
+  decidedAt       DateTime?
+  rejectionReason String?     @db.VarChar(500)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  department      Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  position        Position?   @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  matches         JobMatch[]
+
+  @@index([status])
+  @@index([departmentId])
 }
 
 model Candidate {
-  id           String     @id @default(cuid())
-  fileHash     String     @unique
+  id           String         @id @default(cuid())
+  fileHash     String         @unique
   fileName     String
   extracted    Json
   summary      String
   uploadedById String
-  createdAt    DateTime   @default(now())
+  createdAt    DateTime       @default(now())
   matches      JobMatch[]
   file         CandidateFile?
 }
@@ -444,41 +383,67 @@ model CandidateFile {
 }
 
 model JobMatch {
-  id          String     @id @default(cuid())
-  jobId       String
-  candidateId String
-  score       Int
-  matched     Json
-  missing     Json
-  niceMatched Json
-  createdAt   DateTime   @default(now())
-  job         JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  candidate   Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-
+  id             String             @id @default(cuid())
+  jobId          String
+  candidateId    String
+  score          Int
+  matched        Json
+  missing        Json
+  niceMatched    Json
+  stage          ApplicationStage   @default(SUGGESTED)
+  stageUpdatedAt DateTime           @default(now())
+  createdAt      DateTime           @default(now())
+  job            JobPosting         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate      Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  events         ApplicationEvent[]
+    hiredUserId    String?
+  hiredUser      User?              @relation("JobMatchHire", fields: [hiredUserId], references: [id], onDelete: SetNull)
+  interviews     Interview[]
+    managerDecision    ManagerDecision?
+  managerNote        String?            @db.VarChar(500)
+  managerDecidedAt   DateTime?
+  managerDecidedById String?
+  scheduleNote       String?            @db.VarChar(500)
+  slots              InterviewSlot[]
   @@unique([jobId, candidateId])
   @@index([jobId, score])
+  @@index([jobId, stage])
+}
+
+// Audit trail of every stage change. Written only by moveStage().
+model ApplicationEvent {
+  id        String           @id @default(cuid())
+  matchId   String
+  fromStage ApplicationStage
+  toStage   ApplicationStage
+  byUserId  String
+  note      String?          @db.VarChar(500)
+  createdAt DateTime         @default(now())
+  match     JobMatch         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
 }
 
 model EmployeeProfile {
-  id                   String          @id @default(uuid()) @db.Uuid
-  userId               String          @unique
+  id                   String         @id @default(uuid()) @db.Uuid
+  userId               String         @unique
   jobTitle             String?
   phone                String?
   location             String?
-  summary              String?         @db.VarChar(1000)
-  links                Json            @default("[]")
-  skills               Json            @default("[]")
-  education            Json            @default("[]")
-  languages            Json            @default("[]")
-  certifications       Json            @default("[]")
-  experience           Json            @default("[]")
-  totalExperienceYears Float           @default(0)
+  summary              String?        @db.VarChar(1000)
+  links                Json           @default("[]")
+  skills               Json           @default("[]")
+  education            Json           @default("[]")
+  languages            Json           @default("[]")
+  certifications       Json           @default("[]")
+  experience           Json           @default("[]")
+  totalExperienceYears Float          @default(0)
   cvFileName           String?
   cvParsedAt           DateTime?
   completedAt          DateTime?
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
-  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   cvFile               ProfileCvFile?
 
   @@index([completedAt])
@@ -491,4 +456,75 @@ model ProfileCvFile {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   profile   EmployeeProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum InterviewMode {
+  ONSITE
+  VIDEO
+  PHONE
+}
+
+enum InterviewRecommendation {
+  STRONG_YES
+  YES
+  NO
+  STRONG_NO
+}
+
+model Interview {
+  id             String                   @id @default(cuid())
+  matchId        String
+  interviewerId  String
+  scheduledAt    DateTime
+  durationMin    Int                      @default(45)
+  mode           InterviewMode
+  locationOrLink String?                  @db.VarChar(300)
+  status         InterviewStatus          @default(SCHEDULED)
+  rating         Int?
+  recommendation InterviewRecommendation?
+  feedback       String?                  @db.VarChar(2000)
+  completedAt    DateTime?
+  cancelReason   String?                  @db.VarChar(500)
+  createdById    String
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  match          JobMatch                 @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  interviewer    User                     @relation("InterviewInterviewer", fields: [interviewerId], references: [id], onDelete: Restrict)
+
+  @@index([matchId])
+  @@index([interviewerId, status, scheduledAt])
+}
+
+enum ManagerDecision {
+  INTERESTED
+  DECLINED
+}
+
+enum SlotStatus {
+  PROPOSED
+  SELECTED
+  DISCARDED
+}
+
+model InterviewSlot {
+  id             String        @id @default(cuid())
+  matchId        String
+  proposedById   String
+  startsAt       DateTime
+  durationMin    Int           @default(45)
+  mode           InterviewMode
+  locationOrLink String?       @db.VarChar(300)
+  status         SlotStatus    @default(PROPOSED)
+  createdAt      DateTime      @default(now())
+  match          JobMatch      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  proposedBy     User          @relation("SlotProposer", fields: [proposedById], references: [id], onDelete: Restrict)
+
+  @@index([matchId, status])
 }

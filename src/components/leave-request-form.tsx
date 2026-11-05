@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createLeaveRequest } from "@/app/actions/leave";
 
 function workingDays(start: string, end: string): number {
@@ -16,6 +17,7 @@ function workingDays(start: string, end: string): number {
 }
 
 export function LeaveRequestForm({ onSuccess }: { onSuccess?: () => void }) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,6 +40,8 @@ export function LeaveRequestForm({ onSuccess }: { onSuccess?: () => void }) {
       setStart("");
       setEnd("");
       (document.getElementById("leave-request-form") as HTMLFormElement | null)?.reset();
+      window.dispatchEvent(new Event("leave-request-created"));
+      router.refresh();
       onSuccess?.();
     } else setError(result.message);
     setIsSubmitting(false);

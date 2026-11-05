@@ -4,7 +4,7 @@ export const roleLandingPath: Record<UserRole, string> = {
   SUPER_ADMIN: "/admin/people",
   HR_ADMIN: "/dashboard",
   MANAGER: "/manager",
-  EMPLOYEE: "/employee",
+  EMPLOYEE: "/profile",
 };
 
 export function landingPathForRole(role: UserRole): string {

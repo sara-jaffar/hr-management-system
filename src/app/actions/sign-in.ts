@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { AuditAction, UserStatus } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
-import { isUserRole } from "@/lib/permissions";
+import { hasPermission, isUserRole, permissionForPath } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { landingPathForRole } from "@/lib/role-routes";
 import { safeRelativePath } from "@/lib/safe-redirect";
@@ -79,9 +79,14 @@ export async function signIn(input: unknown): Promise<LoginResult> {
   }
 
   const callbackUrl = safeRelativePath(parsed.data.callbackUrl);
+  const callbackPermission = callbackUrl ? permissionForPath(new URL(callbackUrl, "http://localhost").pathname) : null;
+  const safeCallbackUrl =
+    callbackUrl && (!callbackPermission || hasPermission(user.role, callbackPermission))
+      ? callbackUrl
+      : null;
   // Onboarding comes first: until the profile is complete, every sign-in lands on /profile.
   const redirectPath = user.profile?.completedAt
-    ? (callbackUrl ?? landingPathForRole(user.role))
+    ? (safeCallbackUrl ?? landingPathForRole(user.role))
     : ONBOARDING_PATH;
 
   try {

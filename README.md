@@ -30,8 +30,4 @@ Employee records are saved in this browser's local storage and are not sent to a
 
 Open **Attendance** in the sidebar to choose a date and maintain a daily register for active employees. Set each person's status, check-in/check-out time, and an optional note; search, filter, clear entries, and export the visible register as CSV. Entries are manually maintained and saved in this browser only.
 
-## Payroll
-
-Open **Payroll** in the sidebar to create a monthly draft, enter base pay, bonuses, and deductions, review calculated totals, and move rows from draft to approved or paid. Marking a row paid only changes its prototype status; it does not transfer money. No tax, benefits, statutory calculations, or payment processing are provided.
-
-**Do not enter real attendance or payroll information.** Browser storage is not an appropriate place for sensitive employee or compensation data. A production system needs secure server-side storage, authentication, authorization, audit history, and payroll compliance work before it can be used operationally.
+**Do not enter real attendance information.** Browser storage is not an appropriate place for sensitive employee data. A production system needs secure server-side storage, authentication, authorization, and audit history before it can be used operationally.

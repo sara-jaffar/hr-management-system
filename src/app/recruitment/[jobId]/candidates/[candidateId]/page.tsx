@@ -2,10 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CandidateActions } from "@/components/candidate-actions";
+import { CandidateStageActions } from "@/components/candidate-stage-actions";
 import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
+import { STAGE_CLASS, STAGE_LABEL } from "@/lib/recruitment-labels";
 import { getCandidateDetail } from "@/lib/recruitment-queries";
 import { BAND_LABEL, type Evidence, type SkillResult } from "@/lib/score";
+import { HirePanel } from "@/components/hire-panel";
+import { InterviewPanel } from "@/components/interview-panel";
+import { getPipelinePanel } from "@/lib/recruitment-interviews";
+import { ManagerReviewPanel } from "@/components/manager-review-panel";
+import { ProcessSteps } from "@/components/process-steps";
+import { processState } from "@/lib/recruitment-process";
 
 export const instant = false;
 
@@ -44,8 +52,17 @@ export default async function CandidatePage({
   const detail = await getCandidateDetail(jobId, candidateId);
   if (!detail) notFound();
 
-  const { job, row, otherJobs } = detail;
+  const { job, row, history, otherJobs } = detail;
   const { profile, breakdown } = row;
+  const panel = canManage ? await getPipelinePanel(row.matchId, job.id) : null;
+  const showInterviews =
+    panel !== null &&
+    (["SHORTLISTED", "INTERVIEWING", "OFFERED", "HIRED"].includes(row.stage) || panel.interviews.length > 0);
+  const progress = processState(
+    row.stage,
+    panel?.review.decision ?? null,
+    panel ? panel.review.managerName !== null : true,
+  );
   const contact = profile.contact;
   const hasContact = Boolean(contact.email || contact.phone || contact.location || contact.links.length > 0);
 
@@ -73,6 +90,9 @@ export default async function CandidatePage({
               <h1>{row.displayName}</h1>
               {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
               {row.displayName !== row.fileName ? <p className="dialog-sub">File: {row.fileName}</p> : null}
+              <p className="dialog-sub">
+                Stage: <span className={`status-pill ${STAGE_CLASS[row.stage]}`}>{STAGE_LABEL[row.stage]}</span>
+              </p>
               <div className="no-print hero-actions">
                 <CandidateActions
                   candidateId={row.candidateId}
@@ -82,6 +102,14 @@ export default async function CandidatePage({
                   needsReanalysis={row.needsReanalysis}
                   afterDeleteHref={`/recruitment/${job.id}`}
                 />
+                {canManage ? (
+                  <CandidateStageActions
+                    matchId={row.matchId}
+                    stage={row.stage}
+                    name={row.displayName}
+                    jobOpen={job.status === "OPEN"}
+                  />
+                ) : null}
               </div>
             </div>
             <div className="dialog-score">
@@ -99,6 +127,43 @@ export default async function CandidatePage({
             <p className="closed-note" role="note">
               This candidate was analyzed with an older version. Use &quot;Upgrade analysis&quot; to add contact details, skill evidence and dated experience.
             </p>
+          ) : null}
+                              {progress ? <ProcessSteps state={progress} /> : null}
+
+          {panel ? (
+            <ManagerReviewPanel
+              matchId={row.matchId}
+              stage={row.stage}
+              candidateName={row.displayName}
+              review={panel.review}
+            />
+          ) : null}
+
+          {panel && showInterviews ? (
+            <InterviewPanel
+              matchId={row.matchId}
+              stage={row.stage}
+              candidateName={row.displayName}
+              candidateEmail={contact.email}
+              jobTitle={job.title}
+              interviews={panel.interviews}
+              interviewerOptions={panel.interviewerOptions}
+              defaultInterviewerId={panel.defaultInterviewerId}
+            />
+          ) : null}
+
+          {panel && (row.stage === "OFFERED" || row.stage === "HIRED") ? (
+            <HirePanel
+              matchId={row.matchId}
+              stage={row.stage}
+              jobTitle={job.title}
+              defaultName={contact.name ?? ""}
+              defaultEmail={contact.email ?? ""}
+              headcount={panel.headcount}
+              hiredCount={panel.hiredCount}
+              hiredUser={panel.hiredUser}
+              placement={panel.placement}
+            />
           ) : null}
 
           <div className="candidate-layout">
@@ -173,6 +238,23 @@ export default async function CandidatePage({
                   </ol>
                 ) : (
                   <p className="dialog-sub">No work history was found in this CV.</p>
+                )}
+              </section>
+
+              <section className="panel candidate-section" aria-labelledby="history-heading">
+                <h2 id="history-heading">Pipeline history</h2>
+                {history.length > 0 ? (
+                  <ol className="timeline">
+                    {history.map((h) => (
+                      <li key={h.id}>
+                        <strong>{STAGE_LABEL[h.from]} → {STAGE_LABEL[h.to]}</strong>
+                        <span>{h.byName} · {h.at.toISOString().slice(0, 16).replace("T", " ")} UTC</span>
+                        {h.note ? <p>{h.note}</p> : null}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="dialog-sub">No stage changes yet.</p>
                 )}
               </section>
             </div>

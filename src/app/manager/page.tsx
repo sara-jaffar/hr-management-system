@@ -1,107 +1,145 @@
 import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
-import { requireRole } from "@/lib/auth-authorization";
-import { prisma } from "@/lib/prisma";
-import { asStrings } from "@/lib/score";
+import {
+  DashHeader,
+  InterviewRows,
+  LeaveRows,
+  ListCard,
+  Row,
+  RosterPill,
+  StatStrip,
+  TaskList,
+  firstName,
+  formatLongDate,
+  type Task,
+} from "@/components/dashboard/overview-ui";
+import { getManagerOverview } from "@/lib/dashboard-queries";
+import { JOB_STATUS_LABEL } from "@/lib/recruitment-labels";
 
 export const instant = false;
 
 export default async function ManagerPage() {
-  const session = await requireRole(["MANAGER"]);
-  const manager = await prisma.employee.findFirst({
-    where: { userId: session.user.id, deletedAt: null },
-    select: {
-      id: true,
-      department: { select: { name: true } },
-      managedDepartment: { select: { name: true } },
-    },
-  });
+  const d = await getManagerOverview();
 
-  const team = manager
-    ? await prisma.employee.findMany({
-        where: { managerId: manager.id, deletedAt: null },
-        select: {
-          id: true,
-          status: true,
-          position: { select: { title: true } },
-          user: { select: { name: true, email: true, profile: { select: { skills: true, totalExperienceYears: true } } } },
-        },
-        orderBy: { user: { name: "asc" } },
-      })
-    : [];
-
-  const departmentName = manager?.managedDepartment?.name ?? manager?.department.name ?? null;
-
-  return (
+  const shell = (children: React.ReactNode) => (
     <main className="app-shell">
       <AppSidebar activePage="overview" />
       <section className="main-area">
-        <header className="topbar"><div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>Manager</strong></div></header>
-        <div className="page-content">
-          <div className="page-heading">
-            <div>
-              <p className="eyebrow">TEAM WORKSPACE</p>
-              <h1>Welcome, {session.user.name}</h1>
-              <p className="page-subtitle">
-                {departmentName ? `Your team in ${departmentName}.` : "A focused view of your direct reports."}
-              </p>
-            </div>
+        <header className="topbar">
+          <div className="breadcrumbs">
+            <Link href="/">Workspace</Link>
+            <span className="breadcrumb-divider">/</span>
+            <strong>Overview</strong>
           </div>
-
-          {!manager ? (
-            <div className="payroll-warning" role="note">
-              <p>HR has not placed you in a department yet. Your team appears here as soon as that is done.</p>
-              <Link className="text-link" href="/profile">Check my profile</Link>
-            </div>
-          ) : (
-            <>
-              <section className="stats-grid" aria-label="Team summary">
-                <article className="stat-card">
-                  <span className="stat-label">Direct reports</span>
-                  <strong className="stat-value">{team.length}</strong>
-                  <div className="stat-foot"><span>Employees assigned to you</span></div>
-                </article>
-              </section>
-
-              <section className="panel workflow-table-panel">
-                <div className="workflow-table-toolbar">
-                  <div><h2>My team</h2><p>Position and skills of your direct reports.</p></div>
-                </div>
-                {team.length === 0 ? (
-                  <p className="empty-state">Nobody reports to you yet. HR adds people to your department.</p>
-                ) : (
-                  <div className="table-scroll">
-                    <table className="directory-table">
-                      <thead><tr><th>Name</th><th>Position</th><th>Skills</th><th>Experience</th><th>Status</th></tr></thead>
-                      <tbody>
-                        {team.map((member) => {
-                          const skills = asStrings(member.user.profile?.skills);
-                          return (
-                            <tr key={member.id}>
-                              <td><strong>{member.user.name}</strong><small>{member.user.email}</small></td>
-                              <td>{member.position.title}</td>
-                              <td>
-                                {skills.length > 0 ? (
-                                  <ul className="chip-row">
-                                    {skills.slice(0, 3).map((skill) => <li className="chip" key={skill}>{skill}</li>)}
-                                    {skills.length > 3 ? <li className="chip chip-soft">+{skills.length - 3}</li> : null}
-                                  </ul>
-                                ) : "—"}
-                              </td>
-                              <td>{member.user.profile ? `${member.user.profile.totalExperienceYears} yrs` : "—"}</td>
-                              <td><span className={`status-pill status-${member.status.toLowerCase()}`}>{member.status.replace("_", " ")}</span></td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            </>
-          )}
-        </div>
+        </header>
+        <div className="page-content dash-page">{children}</div>
       </section>
     </main>
+  );
+
+  if (!d.manager) {
+    return shell(
+      <>
+        <DashHeader
+          title={`Welcome, ${firstName(d.userName)}`}
+          subtitle="Your team overview."
+          date={formatLongDate(d.today)}
+        />
+        <div className="profile-warning" role="note">
+          <p>HR has not placed you in a department yet. Your team appears here as soon as that is done.</p>
+          <Link className="text-link" href="/profile">Check my profile</Link>
+        </div>
+      </>,
+    );
+  }
+
+  const a = d.attendance;
+
+  const tasks: Task[] = [
+    { count: d.leave.pending, title: "Approve team leave", detail: "Waiting for your decision", href: "/leave?tab=team&status=PENDING" },
+    { count: a.notRecorded, title: "Record team attendance", detail: "Not recorded today", href: "/attendance" },
+    { count: d.recruitment.inbox.candidates, title: "Review shortlisted candidates", detail: "Candidates need your decision", href: "/recruitment/review" },
+    { count: d.recruitment.overdueInterviews, title: "Add interview feedback", detail: "Interviews held without feedback", href: "/recruitment/interviews", urgent: true },
+    { count: d.people.incompleteProfiles, title: "Incomplete team profiles", href: "/employees" },
+  ];
+
+  return shell(
+    <>
+      <DashHeader
+        title={`Welcome, ${firstName(d.userName)}`}
+        subtitle={`Your team in ${d.manager.departmentName}.`}
+        date={formatLongDate(d.today)}
+      />
+
+      <StatStrip
+        stats={[
+          { label: "Team size", value: d.teamSize, hint: "Direct reports", href: "/employees" },
+          { label: "Present today", value: `${a.present + a.late}/${a.expected}`, hint: `${a.late} late`, href: "/attendance" },
+          { label: "On leave today", value: a.onLeave },
+          { label: "Leave approvals", value: d.leave.pending, hint: "Waiting for you", href: "/leave?tab=team&status=PENDING" },
+        ]}
+      />
+
+      <TaskList tasks={tasks} />
+
+      <div className="dash-cols">
+  <div className="dash-stack">
+    <ListCard
+      title="Team today"
+      href="/attendance"
+      isEmpty={d.roster.length === 0}
+      empty="Nobody reports to you yet."
+    >
+      {d.roster.map((m) => (
+        <Row key={m.id} primary={m.name} secondary={m.position} aside={<RosterPill status={m.status} />} />
+      ))}
+    </ListCard>
+  </div>
+
+  <div className="dash-stack">
+    <ListCard
+      title="Upcoming team leave"
+      href="/leave?tab=team"
+      isEmpty={d.leave.upcomingList.length === 0}
+      empty="No approved leave scheduled."
+    >
+      <LeaveRows rows={d.leave.upcomingList} />
+    </ListCard>
+
+    <ListCard
+      title="My interviews"
+      href="/recruitment/interviews"
+      isEmpty={d.recruitment.interviews.length === 0}
+      empty="No interviews scheduled."
+    >
+      <InterviewRows rows={d.recruitment.interviews} />
+    </ListCard>
+
+    <ListCard
+      title="My job requests"
+      href="/recruitment/requests"
+      isEmpty={d.recruitment.requests.length === 0}
+      empty="You haven't requested any hires yet."
+    >
+      {d.recruitment.requests.map((j) => (
+        <Row
+          key={j.id}
+          primary={j.title}
+          secondary={`${j.headcount} opening${j.headcount === 1 ? "" : "s"}${j.departmentName ? ` · ${j.departmentName}` : ""}`}
+          aside={
+            <span
+              className={`status-pill ${
+                j.status === "OPEN" ? "status-approved" : j.status === "REJECTED" ? "status-rejected" : "status-pending"
+              }`}
+            >
+              {JOB_STATUS_LABEL[j.status] ?? j.status}
+            </span>
+          }
+        />
+      ))}
+    </ListCard>
+  </div>
+</div>
+    </>,
   );
 }
