@@ -240,8 +240,17 @@ export async function submitInterviewFeedback(input: unknown): Promise<ActionRes
     if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check your feedback." };
     const d = parsed.data;
 
-    const { count } = await prisma.interview.updateMany({
+    const interview = await prisma.interview.findFirst({
       where: { id: d.interviewId, interviewerId: session.user.id, status: "SCHEDULED" },
+      select: { scheduledAt: true },
+    });
+    if (!interview) return { ok: false, message: "This interview was not found or already has feedback." };
+    if (interview.scheduledAt.getTime() > Date.now()) {
+      return { ok: false, message: "You can submit feedback once the interview time has started." };
+    }
+
+    const { count } = await prisma.interview.updateMany({
+      where: { id: d.interviewId, interviewerId: session.user.id, status: "SCHEDULED", scheduledAt: { lte: new Date() } },
       data: {
         status: "COMPLETED",
         rating: d.rating,

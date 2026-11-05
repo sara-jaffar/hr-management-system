@@ -4,6 +4,7 @@ import type {
   InterviewMode,
   InterviewRecommendation,
   InterviewStatus,
+  JobStatus,
   ManagerDecision,
   UserStatus,
 } from "@/generated/prisma/enums";
@@ -274,7 +275,7 @@ export type ReviewDetail = {
     interviewerName: string;
     mine: boolean;
   } | null;
-  job: { id: string; title: string };
+  job: { id: string; title: string; status: JobStatus };
   candidate: {
     candidateId: string;
     displayName: string;
@@ -317,7 +318,7 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
           interviewer: { select: { name: true } },
         },
       },
-      job: { select: { id: true, title: true, requiredSkills: true, niceToHave: true, minYears: true } },
+      job: { select: { id: true, title: true, status: true, requiredSkills: true, niceToHave: true, minYears: true } },
       candidate: { select: { id: true, fileName: true, extracted: true, file: { select: { candidateId: true } } } },
     },
   });
@@ -358,7 +359,7 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
           mine: interview.interviewerId === session.user.id,
         }
       : null,
-    job: { id: row.job.id, title: row.job.title },
+    job: { id: row.job.id, title: row.job.title, status: row.job.status },
     candidate: {
       candidateId: row.candidate.id,
       displayName: profile.contact.name ?? row.candidate.fileName,

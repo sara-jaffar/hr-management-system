@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CandidateActions } from "@/components/candidate-actions";
+import { CandidateStageActions } from "@/components/candidate-stage-actions";
 import { LocalDateTime } from "@/components/local-date-time";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
@@ -84,6 +85,16 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                   afterDeleteHref="/recruitment/review"
                 />
               </div>
+              {canManage ? (
+                <div className="candidate-stage-actions" aria-label="Candidate stage actions">
+                  <CandidateStageActions
+                    matchId={detail.matchId}
+                    stage={detail.stage}
+                    name={candidate.displayName}
+                    jobOpen={job.status === "OPEN"}
+                  />
+                </div>
+              ) : null}
             </div>
           </header>
 

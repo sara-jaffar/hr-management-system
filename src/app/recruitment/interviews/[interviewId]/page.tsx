@@ -129,7 +129,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ inte
               <section className="panel candidate-section" aria-labelledby="feedback-heading">
                 <h2 id="feedback-heading">Your feedback</h2>
                 {interview.status === "SCHEDULED" ? (
-                  <InterviewFeedbackForm interviewId={interview.id} />
+                  <InterviewFeedbackForm interviewId={interview.id} scheduledAt={interview.scheduledAt} />
                 ) : interview.status === "COMPLETED" ? (
                   <>
                     <p className="ip-meta">
