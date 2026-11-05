@@ -2,6 +2,14 @@ import type { ApplicationStage, ManagerDecision } from "@/generated/prisma/enums
 
 export const PROCESS_STEPS = ["Shortlisted", "Manager review", "Pick a time", "Interview", "Offer", "Hired"] as const;
 export const PROCESS_STEP_STATUS_CLASS = ["status-approved", "status-pending", "status-pending", "status-approved", "status-approved", "status-approved"] as const;
+export type RecruitmentViewer = "hr" | "manager";
+
+const HR_PROCESS_STEPS = ["Shortlisted", "Awaiting manager review", "Scheduling interview", "Interview scheduled", "Offer", "Hired"] as const;
+const MANAGER_PROCESS_STEPS = PROCESS_STEPS;
+
+export function processStepLabel(index: number, viewer: RecruitmentViewer): string {
+  return (viewer === "hr" ? HR_PROCESS_STEPS : MANAGER_PROCESS_STEPS)[index] ?? "In progress";
+}
 
 export type ProcessState = { active: number; tone: "normal" | "declined"; done: boolean };
 
@@ -72,6 +80,20 @@ export const REVIEW_STATE_LABEL: Record<ReviewState, string> = {
   PASSED: "You passed",
   CLOSED: "Closed",
 };
+
+export function reviewStateLabel(state: ReviewState, viewer: RecruitmentViewer): string {
+  if (viewer === "manager") return REVIEW_STATE_LABEL[state];
+  return {
+    NEEDS_DECISION: "Awaiting manager decision",
+    NEEDS_TIMES: "Manager requested new times",
+    WAITING_HR: "Waiting for candidate confirmation",
+    INTERVIEW: "Interview scheduled",
+    OFFERED: "Offer made",
+    HIRED: "Hired",
+    PASSED: "Manager passed",
+    CLOSED: "Application closed",
+  }[state];
+}
 
 export const REVIEW_STATE_CLASS: Record<ReviewState, string> = {
   NEEDS_DECISION: "status-pending",

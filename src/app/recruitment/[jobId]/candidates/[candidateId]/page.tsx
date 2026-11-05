@@ -13,7 +13,7 @@ import { InterviewPanel } from "@/components/interview-panel";
 import { getPipelinePanel } from "@/lib/recruitment-interviews";
 import { ManagerReviewPanel } from "@/components/manager-review-panel";
 import { ProcessSteps } from "@/components/process-steps";
-import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState } from "@/lib/recruitment-process";
+import { PROCESS_STEP_STATUS_CLASS, processState, processStepLabel } from "@/lib/recruitment-process";
 
 export const instant = false;
 
@@ -63,7 +63,7 @@ export default async function CandidatePage({
     panel?.review.decision ?? null,
     panel ? panel.review.managerName !== null : true,
   );
-  const processLabel = progress ? PROCESS_STEPS[progress.active] : STAGE_LABEL[row.stage];
+  const processLabel = progress ? processStepLabel(progress.active, "hr") : STAGE_LABEL[row.stage];
   const processStatusClass = progress
     ? progress.tone === "declined"
       ? "status-rejected"
@@ -142,7 +142,7 @@ export default async function CandidatePage({
             </p>
           ) : null}
 
-          {progress ? <ProcessSteps state={progress} /> : null}
+          {progress ? <ProcessSteps state={progress} viewer="hr" /> : null}
 
           {panel ? (
             <ManagerReviewPanel

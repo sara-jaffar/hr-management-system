@@ -1,9 +1,10 @@
-import { PROCESS_STEPS, type ProcessState } from "@/lib/recruitment-process";
+import { processStepLabel, type ProcessState, type RecruitmentViewer } from "@/lib/recruitment-process";
 
-export function ProcessSteps({ state }: { state: ProcessState }) {
+export function ProcessSteps({ state, viewer = "manager" }: { state: ProcessState; viewer?: RecruitmentViewer }) {
   return (
     <ol className="ps no-print" aria-label="Hiring progress">
-      {PROCESS_STEPS.map((label, i) => {
+      {Array.from({ length: 6 }, (_, i) => {
+        const label = processStepLabel(i, viewer);
         const status =
           state.done || i < state.active
             ? "done"

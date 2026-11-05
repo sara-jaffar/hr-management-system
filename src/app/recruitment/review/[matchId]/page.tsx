@@ -11,7 +11,7 @@ import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
 import { getReviewDetail } from "@/lib/recruitment-interviews";
 import { MODE_LABEL } from "@/lib/recruitment-labels";
-import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL } from "@/lib/recruitment-process";
+import { PROCESS_STEP_STATUS_CLASS, processState, processStepLabel, reviewStateLabel, REVIEW_STATE_CLASS } from "@/lib/recruitment-process";
 import { BAND_LABEL } from "@/lib/score";
 
 export const instant = false;
@@ -32,7 +32,8 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
   const found = breakdown.skills.filter((s) => s.status === "exact" || s.status === "related");
   const missing = breakdown.skills.filter((s) => s.status !== "exact" && s.status !== "related");
   const progress = processState(detail.stage, detail.decision);
-  const processLabel = progress ? PROCESS_STEPS[progress.active] : REVIEW_STATE_LABEL[state];
+  const viewer = isHr ? "hr" : "manager";
+  const processLabel = progress ? processStepLabel(progress.active, viewer) : reviewStateLabel(state, viewer);
   const processStatusClass = progress
     ? progress.tone === "declined"
       ? "status-rejected"
@@ -99,7 +100,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             </div>
           </header>
 
-          {progress ? <ProcessSteps state={progress} /> : null}
+          {progress ? <ProcessSteps state={progress} viewer={viewer} /> : null}
 
           <section className="panel rv-panel" aria-labelledby="decision-heading">
             <h2 id="decision-heading">{isHr ? "Recruitment status" : "Your decision"}</h2>
