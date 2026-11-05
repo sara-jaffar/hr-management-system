@@ -54,22 +54,24 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
           </Link>
 
           <header className="panel candidate-hero">
-            <div>
-              <p className="eyebrow">{job.title.toUpperCase()}</p>
-              <h1>{candidate.displayName}</h1>
-              {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
-              <div className="candidate-status-row">
-                <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
-                {candidate.hasFile ? (
-                  <a className="cv-link cv-action-button" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
-                    <FileText aria-hidden="true" size={15} /> Open CV
-                  </a>
-                ) : null}
+            <div className="candidate-hero-top">
+              <div className="candidate-identity">
+                <p className="eyebrow">{job.title.toUpperCase()}</p>
+                <h1>{candidate.displayName}</h1>
+                {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
+                <div className="candidate-status-row">
+                  <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
+                  {candidate.hasFile ? (
+                    <a className="cv-link cv-action-button" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
+                      <FileText aria-hidden="true" size={15} /> Open CV
+                    </a>
+                  ) : null}
+                </div>
               </div>
-            </div>
-            <div className="dialog-score">
-              <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
-              <span className={`status-pill band-pill-${candidate.band}`}>{BAND_LABEL[candidate.band]} match</span>
+              <div className="dialog-score">
+                <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
+                <span className={`status-pill band-pill-${candidate.band}`}>{BAND_LABEL[candidate.band]} match</span>
+              </div>
             </div>
           </header>
 

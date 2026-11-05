@@ -820,7 +820,7 @@ th:last-child, td:last-child { padding-right: 20px; }
 .dialog-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .dialog-head h2 { font-size: 24px; }
 .dialog-sub { margin-top: 4px; color: var(--ds-ink-3); font-size: 13px; line-height: 1.5; }
-.dialog-score { display: grid; justify-items: end; gap: 6px; }
+.dialog-score { display: grid; justify-items: end; align-content: start; gap: 6px; flex: 0 0 148px; }
 .dialog-score strong { font: 700 36px/1 var(--ds-font-display); font-variant-numeric: tabular-nums; }
 .dialog-warning { padding: 12px 14px; color: var(--ds-danger); background: var(--ds-danger-soft); border: 1px solid #efc9c3; border-radius: var(--ds-radius-sm); font-size: 14px; }
 .dialog-section { display: grid; gap: 12px; }

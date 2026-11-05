@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CandidateActions } from "@/components/candidate-actions";
@@ -96,15 +97,18 @@ export default async function CandidatePage({
                 <p className="eyebrow">CANDIDATE · {job.title.toUpperCase()}</p>
                 <h1>{row.displayName}</h1>
                 {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
-                {row.displayName !== row.fileName ? <p className="dialog-sub">File: {row.fileName}</p> : null}
                 <div className="candidate-status-row">
                   <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
+                  {row.hasFile ? (
+                    <a className="cv-link cv-action-button" href={`/recruitment/cv/${row.candidateId}`} target="_blank" rel="noopener noreferrer">
+                      <FileText aria-hidden="true" size={15} /> Open CV
+                    </a>
+                  ) : null}
                 </div>
               </div>
-              <div className={`candidate-score candidate-score-${row.band}`}>
+              <div className="dialog-score">
                 <strong aria-label={`Match score ${row.score} percent`}>{row.score}%</strong>
                 <span className={`status-pill band-pill-${row.band}`}>{BAND_LABEL[row.band]} match</span>
-                <small>Resume match</small>
               </div>
             </div>
             <div className="no-print candidate-action-bar">
@@ -116,6 +120,7 @@ export default async function CandidatePage({
                   canManage={canManage}
                   needsReanalysis={row.needsReanalysis}
                   afterDeleteHref={`/recruitment/${job.id}`}
+                  showFileActions={false}
                 />
               </div>
               {canManage ? (
