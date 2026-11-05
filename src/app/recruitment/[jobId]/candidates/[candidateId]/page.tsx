@@ -177,6 +177,7 @@ export default async function CandidatePage({
               hiredCount={panel.hiredCount}
               hiredUser={panel.hiredUser}
               placement={panel.placement}
+              offerDecision={panel.review.offerDecision}
             />
           ) : null}
 

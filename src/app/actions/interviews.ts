@@ -275,6 +275,12 @@ export async function makeOffer(matchId: string, note?: string): Promise<ActionR
     const cleanNote = note?.trim().slice(0, 500) || undefined;
 
     await prisma.$transaction(async (tx) => {
+      const match = await tx.jobMatch.findUnique({
+        where: { id: matchId },
+        select: { stage: true, offerDecision: true },
+      });
+      if (!match || match.stage !== "INTERVIEWING") throw new UserFacingError("This candidate is not ready for an offer.");
+      if (match.offerDecision === "DECLINED") throw new UserFacingError("This offer was declined by the manager.");
       const interviews = await tx.interview.findMany({ where: { matchId }, select: { status: true } });
       if (interviews.some((i) => i.status === "SCHEDULED")) {
         throw new UserFacingError("An interview is still waiting for feedback.");
@@ -282,6 +288,10 @@ export async function makeOffer(matchId: string, note?: string): Promise<ActionR
       if (!interviews.some((i) => i.status === "COMPLETED")) {
         throw new UserFacingError("Complete at least one interview before making an offer.");
       }
+      await tx.jobMatch.update({
+        where: { id: matchId },
+        data: { offerDecision: null, offerNote: cleanNote ?? null, offerDecidedAt: null, offerDecidedById: null },
+      });
       await moveStage(tx, matchId, "OFFERED", session.user.id, cleanNote);
     });
 

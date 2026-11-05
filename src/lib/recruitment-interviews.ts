@@ -109,6 +109,8 @@ export type ReviewInfo = {
   note: string | null;
   scheduleNote: string | null;
   slots: SlotItem[];
+  offerDecision: "ACCEPTED" | "DECLINED" | null;
+  offerNote: string | null;
 };
 
 export type PanelData = {
@@ -133,6 +135,8 @@ export async function getPipelinePanel(matchId: string, jobId: string): Promise<
         managerDecision: true,
         managerNote: true,
         scheduleNote: true,
+        offerDecision: true,
+        offerNote: true,
         slots: { where: { status: "PROPOSED" }, orderBy: { startsAt: "asc" } },
         hiredUser: { select: { id: true, name: true, email: true, status: true } },
         interviews: {
@@ -187,6 +191,8 @@ export async function getPipelinePanel(matchId: string, jobId: string): Promise<
       note: match.managerNote,
       scheduleNote: match.scheduleNote,
       slots: match.slots.map(toSlot),
+      offerDecision: match.offerDecision,
+      offerNote: match.offerNote,
     },
     headcount: match.job.headcount,
     hiredCount,

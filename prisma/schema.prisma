@@ -403,6 +403,10 @@ model JobMatch {
   managerNote        String?            @db.VarChar(500)
   managerDecidedAt   DateTime?
   managerDecidedById String?
+  offerDecision     OfferDecision?
+  offerNote         String?            @db.VarChar(500)
+  offerDecidedAt    DateTime?
+  offerDecidedById  String?
   scheduleNote       String?            @db.VarChar(500)
   slots              InterviewSlot[]
   @@unique([jobId, candidateId])
@@ -504,6 +508,11 @@ model Interview {
 
 enum ManagerDecision {
   INTERESTED
+  DECLINED
+}
+
+enum OfferDecision {
+  ACCEPTED
   DECLINED
 }
 

@@ -42,10 +42,13 @@ export function InterviewPanel({
   const [draftFor, setDraftFor] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [cancelFor, setCancelFor] = useState<string | null>(null);
+  const [offerDialog, setOfferDialog] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const canSchedule = stage === "SHORTLISTED" || stage === "INTERVIEWING";
   const canOffer = stage === "INTERVIEWING";
+  const hasCompletedFeedback = interviews.some((interview) => interview.status === "COMPLETED" && interview.feedback);
+  const hasPendingFeedback = interviews.some((interview) => interview.status === "SCHEDULED");
 
   function run(action: () => Promise<ActionResult<null>>) {
     setError(null);
@@ -117,14 +120,12 @@ export function InterviewPanel({
     <section className="panel ip-panel no-print" aria-labelledby="interviews-heading">
       <div className="ip-head">
         <h2 id="interviews-heading">Interviews</h2>
-        {canOffer ? (
+        {canOffer && hasCompletedFeedback && !hasPendingFeedback ? (
           <button
             className="primary-button"
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Make an offer to ${candidateName}?`)) run(() => makeOffer(matchId));
-            }}
+            onClick={() => setOfferDialog(true)}
           >
             {pending ? "Working..." : "Make offer"}
           </button>
@@ -132,6 +133,8 @@ export function InterviewPanel({
       </div>
 
       {interviews.length === 0 ? <p className="dialog-sub">No interview scheduled yet.</p> : null}
+      {canOffer && !hasCompletedFeedback ? <p className="rv-banner is-warn">An interview with feedback is required before HR can make an offer.</p> : null}
+      {canOffer && hasPendingFeedback ? <p className="rv-banner is-warn">Complete feedback for all scheduled interviews before making an offer.</p> : null}
 
       <ul className="ip-list">
         {interviews.map((i) => (
@@ -255,6 +258,24 @@ export function InterviewPanel({
       ) : null}
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {offerDialog ? (
+        <ActionDialog
+          title={`Make an offer to ${candidateName}?`}
+          description="The manager will review this offer before HR can complete the hire."
+          confirmLabel="Make offer"
+          pendingLabel="Making offer..."
+          pending={pending}
+          error={error}
+          onConfirm={(note) => {
+            run(() => makeOffer(matchId, note));
+            setOfferDialog(false);
+          }}
+          onClose={() => {
+            setOfferDialog(false);
+            setError(null);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

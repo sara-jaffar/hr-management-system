@@ -40,6 +40,7 @@ export async function submitReview(input: unknown): Promise<ActionResult<null>> 
       if (d.mode !== "PHONE" && !d.locationOrLink) {
         return { ok: false, message: d.mode === "VIDEO" ? "Add the meeting link." : "Add the location." };
       }
+
       starts = d.slots.map((s) => new Date(s)).sort((a, b) => a.getTime() - b.getTime());
       const now = Date.now();
       for (const s of starts) {
@@ -118,6 +119,40 @@ export async function submitReview(input: unknown): Promise<ActionResult<null>> 
       });
     });
 
+    revalidatePath("/recruitment", "layout");
+    return { ok: true, data: null };
+  } catch (err) {
+    return failure(err);
+  }
+}
+
+export async function respondToOffer(matchId: string, decision: "ACCEPTED" | "DECLINED", note?: string): Promise<ActionResult<null>> {
+  try {
+    const session = await requirePermission("recruitment:review");
+    const cleanNote = note?.trim().slice(0, 500) || null;
+    if (decision === "DECLINED" && !cleanNote) return { ok: false, message: "Give a reason for declining the offer." };
+
+    await prisma.$transaction(async (tx) => {
+      const match = await tx.jobMatch.findFirst({
+        where: {
+          id: matchId,
+          stage: "OFFERED",
+          job: { department: { deletedAt: null, manager: { userId: session.user.id, deletedAt: null } } },
+        },
+        select: { id: true, offerDecision: true },
+      });
+      if (!match) throw new UserFacingError("This offer is no longer waiting for your response.");
+      if (match.offerDecision) throw new UserFacingError("This offer already has a response.");
+      await tx.jobMatch.update({
+        where: { id: match.id },
+        data: {
+          offerDecision: decision,
+          offerNote: cleanNote,
+          offerDecidedAt: new Date(),
+          offerDecidedById: session.user.id,
+        },
+      });
+    });
     revalidatePath("/recruitment", "layout");
     return { ok: true, data: null };
   } catch (err) {

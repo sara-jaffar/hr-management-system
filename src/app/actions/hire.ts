@@ -54,6 +54,7 @@ export async function hireCandidate(input: unknown): Promise<ActionResult<HireOu
           where: { id: d.matchId },
           select: {
             stage: true,
+            offerDecision: true,
             candidate: {
               select: {
                 fileName: true,
@@ -77,6 +78,9 @@ export async function hireCandidate(input: unknown): Promise<ActionResult<HireOu
         if (!match) throw new UserFacingError("Candidate not found for this job.");
         if (match.stage !== "OFFERED") {
           throw new UserFacingError("Make an offer first. Only candidates with an offer can be hired.");
+        }
+        if (match.offerDecision !== "ACCEPTED") {
+          throw new UserFacingError("Wait for the department manager to approve this offer before hiring.");
         }
 
         const hired = await tx.jobMatch.count({ where: { jobId: match.job.id, stage: "HIRED" } });

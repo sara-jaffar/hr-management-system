@@ -19,6 +19,7 @@ type Props = {
   hiredCount: number;
   hiredUser: PanelData["hiredUser"];
   placement: PanelData["placement"];
+  offerDecision: "ACCEPTED" | "DECLINED" | null;
 };
 
 export function HirePanel({
@@ -31,6 +32,7 @@ export function HirePanel({
   hiredCount,
   hiredUser,
   placement,
+  offerDecision,
 }: Props) {
   const router = useRouter();
   const [name, setName] = useState(defaultName);
@@ -85,7 +87,13 @@ export function HirePanel({
       </div>
 
       {stage === "OFFERED" ? (
-        <>
+        offerDecision !== "ACCEPTED" ? (
+          <p className="rv-banner is-warn">
+            {offerDecision === "DECLINED"
+              ? "The department manager declined this offer. Reject or resolve the offer before continuing."
+              : "Waiting for the department manager to approve this offer before hiring can continue."}
+          </p>
+        ) : <>
           <p className="dialog-sub">
             Hiring creates their account and an invitation link, fills their profile from the CV, and{" "}
             {placement

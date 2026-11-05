@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { confirmSlot, requestNewTimes } from "@/app/actions/interviews";
+import { respondToOffer } from "@/app/actions/review";
 import { LocalDateTime } from "@/components/local-date-time";
 import type { ApplicationStage } from "@/generated/prisma/enums";
 import type { ReviewInfo } from "@/lib/recruitment-interviews";
@@ -19,10 +20,51 @@ export function ManagerReviewPanel({ matchId, stage, candidateName, review }: Pr
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const [offerAction, setOfferAction] = useState<"ACCEPTED" | "DECLINED" | null>(null);
   const [note, setNote] = useState("");
   const [pending, startTransition] = useTransition();
 
-  // Once the interview is scheduled, the interview panel takes over.
+  if (stage === "OFFERED") {
+    return (
+      <section className="panel ip-panel no-print" aria-labelledby="offer-review-heading">
+        <div className="ip-head">
+          <h2 id="offer-review-heading">Offer review</h2>
+          <span className="status-pill status-pending">{review.offerDecision ? `Offer ${review.offerDecision.toLowerCase()}` : "Awaiting your response"}</span>
+        </div>
+        {review.offerDecision ? (
+          <p className="dialog-sub">
+            You {review.offerDecision.toLowerCase()} this offer.{review.offerNote ? ` Note: ${review.offerNote}` : ""}
+          </p>
+        ) : (
+          <>
+            <p className="dialog-sub">HR made an offer for {candidateName}. Accept it to allow HR to complete the hire, or decline it so HR can close the offer.</p>
+            <div className="cv-actions">
+              <button className="primary-button" type="button" disabled={pending} onClick={() => setOfferAction("ACCEPTED")}>Accept offer</button>
+              <button className="secondary-button btn-danger-outline" type="button" disabled={pending} onClick={() => setOfferAction("DECLINED")}>Decline offer</button>
+            </div>
+            {offerAction ? (
+              <div className="rv-ask">
+                <label className="ds-field">
+                  <span>{offerAction === "ACCEPTED" ? "Optional note" : "Why are you declining this offer?"}</span>
+                  <textarea className="ds-input" rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} disabled={pending} required={offerAction === "DECLINED"} />
+                </label>
+                <button className="primary-button" type="button" disabled={pending || (offerAction === "DECLINED" && note.trim().length < 3)} onClick={() => {
+                  startTransition(async () => {
+                    const result = await respondToOffer(matchId, offerAction, note);
+                    if (!result.ok) setError(result.message);
+                    else router.refresh();
+                  });
+                }}>
+                  {pending ? "Saving..." : "Confirm response"}
+                </button>
+              </div>
+            ) : null}
+          </>
+        )}
+        {error ? <p className="form-error" role="alert">{error}</p> : null}
+      </section>
+    );
+  }
   if (stage !== "SHORTLISTED") return null;
 
   function confirm(slotId: string) {

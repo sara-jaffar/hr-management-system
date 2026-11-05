@@ -9,6 +9,7 @@ import { ManagerReviewPanel } from "@/components/manager-review-panel";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
 import { HrSlotPicker } from "@/components/hr-slot-picker";
+import { HirePanel } from "@/components/hire-panel";
 import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
 import { getPipelinePanel, getReviewDetail } from "@/lib/recruitment-interviews";
@@ -123,6 +124,20 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
                   interviews={pipeline.interviews}
                   interviewerOptions={pipeline.interviewerOptions}
                   defaultInterviewerId={pipeline.defaultInterviewerId}
+                />
+              ) : null}
+              {(detail.stage === "OFFERED" || detail.stage === "HIRED") ? (
+                <HirePanel
+                  matchId={detail.matchId}
+                  stage={detail.stage}
+                  jobTitle={job.title}
+                  defaultName={profile.contact.name ?? ""}
+                  defaultEmail={profile.contact.email ?? ""}
+                  headcount={pipeline.headcount}
+                  hiredCount={pipeline.hiredCount}
+                  hiredUser={pipeline.hiredUser}
+                  placement={pipeline.placement}
+                  offerDecision={pipeline.review.offerDecision}
                 />
               ) : null}
             </>
