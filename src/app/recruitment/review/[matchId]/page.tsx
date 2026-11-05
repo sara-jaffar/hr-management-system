@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CandidateActions } from "@/components/candidate-actions";
 import { CandidateStageActions } from "@/components/candidate-stage-actions";
+import { InterviewPanel } from "@/components/interview-panel";
 import { LocalDateTime } from "@/components/local-date-time";
+import { ManagerReviewPanel } from "@/components/manager-review-panel";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
 import { HrSlotPicker } from "@/components/hr-slot-picker";
 import { requirePermission } from "@/lib/auth-authorization";
 import { hasPermission } from "@/lib/permissions";
-import { getReviewDetail } from "@/lib/recruitment-interviews";
+import { getPipelinePanel, getReviewDetail } from "@/lib/recruitment-interviews";
 import { MODE_LABEL } from "@/lib/recruitment-labels";
 import { PROCESS_STEP_STATUS_CLASS, processState, processStepLabel, reviewStateLabel, REVIEW_STATE_CLASS } from "@/lib/recruitment-process";
 import { BAND_LABEL } from "@/lib/score";
@@ -26,6 +28,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
   const { matchId } = await params;
   const detail = await getReviewDetail(matchId);
   if (!detail) notFound();
+  const pipeline = isHr ? await getPipelinePanel(matchId, detail.job.id) : null;
 
   const { candidate, job, state, slots, interview } = detail;
   const { profile, breakdown } = candidate;
@@ -102,7 +105,30 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
 
           {progress ? <ProcessSteps state={progress} viewer={viewer} /> : null}
 
-          <section className="panel rv-panel" aria-labelledby="decision-heading">
+          {isHr && pipeline ? (
+            <>
+              <ManagerReviewPanel
+                matchId={detail.matchId}
+                stage={detail.stage}
+                candidateName={candidate.displayName}
+                review={pipeline.review}
+              />
+              {(pipeline.interviews.length > 0 || ["SHORTLISTED", "INTERVIEWING", "OFFERED", "HIRED"].includes(detail.stage)) ? (
+                <InterviewPanel
+                  matchId={detail.matchId}
+                  stage={detail.stage}
+                  candidateName={candidate.displayName}
+                  candidateEmail={profile.contact.email}
+                  jobTitle={job.title}
+                  interviews={pipeline.interviews}
+                  interviewerOptions={pipeline.interviewerOptions}
+                  defaultInterviewerId={pipeline.defaultInterviewerId}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {!isHr ? <section className="panel rv-panel" aria-labelledby="decision-heading">
             <h2 id="decision-heading">{isHr ? "Recruitment status" : "Your decision"}</h2>
 
             {state === "NEEDS_DECISION" && !isHr ? (
@@ -176,7 +202,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             {state === "OFFERED" ? <p className="dialog-sub">{isHr ? "An offer has been made to this candidate." : "HR made an offer to this candidate."}</p> : null}
             {state === "HIRED" ? <p className="dialog-sub">This candidate was hired.</p> : null}
             {state === "CLOSED" ? <p className="dialog-sub">{isHr ? "This application is closed." : "HR closed this application."}</p> : null}
-          </section>
+          </section> : null}
 
           <div className="candidate-layout">
             <div className="candidate-main">
