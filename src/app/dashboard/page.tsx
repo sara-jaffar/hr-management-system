@@ -1,47 +1,117 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { requireSession } from "@/lib/auth-authorization";
-import { prisma } from "@/lib/prisma";
 import { AppSidebar } from "@/components/app-sidebar";
-import { listJobs } from "@/lib/recruitment-queries";
-import { getRecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
+import {
+  DashHeader,
+  InterviewRows,
+  LeaveRows,
+  ListCard,
+  PipelineCard,
+  Row,
+  StatStrip,
+  TaskList,
+  firstName,
+  formatLongDate,
+  type Task,
+} from "@/components/dashboard/overview-ui";
+import { getHrOverview } from "@/lib/dashboard-queries";
 
 export const instant = false;
 
-export default async function DashboardPage() {
-  const session = await requireSession();
-  if (session.user.role !== "HR_ADMIN") {
-    throw new Error("Only HR administrators have access to the HR dashboard.");
-  }
+const STAGE_LABEL: Record<string, string> = {
+  SUGGESTED: "Suggested",
+  SHORTLISTED: "Shortlisted",
+  INTERVIEWING: "Interviewing",
+  OFFERED: "Offered",
+  HIRED: "Hired",
+};
 
-  const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-  const [activeUsers, attendanceCount, pendingLeave] = await prisma.$transaction([
-    prisma.user.count({ where: { status: "ACTIVE" } }),
-    prisma.attendanceRecord.count({ where: { date: today } }),
-    prisma.leaveRequest.count({ where: { status: "PENDING" } }),
-  ]);
-  const [jobs, recruitmentCounts] = await Promise.all([listJobs(), getRecruitmentInboxCounts()]);
-  const pendingJobRequests = jobs.filter((job) => job.status === "REQUESTED").length;
-  const missingAttendance = Math.max(0, activeUsers - attendanceCount);
+export default async function HrDashboardPage() {
+  const d = await getHrOverview();
+  const a = d.attendance;
+
+  const tasks: Task[] = [
+    { count: d.leave.pending, title: "Review leave requests", detail: "Waiting for a decision", href: "/leave?tab=all&status=PENDING" },
+    { count: d.recruitment.requested, title: "Decide on job requests", detail: "Managers are waiting for approval", href: "/recruitment" },
+    { count: d.recruitment.inbox.candidates, title: "Review shortlisted candidates", href: "/recruitment/review" },
+    { count: d.recruitment.overdueInterviews, title: "Add interview feedback", detail: "Interviews held without feedback", href: "/recruitment/interviews", urgent: true },
+    { count: a.notRecorded, title: "Record today's attendance", detail: "Active employees without a record", href: "/attendance" },
+    { count: d.people.departmentsWithoutManager, title: "Assign department managers", href: "/admin/departments" },
+    { count: d.people.incompleteProfiles, title: "Incomplete employee profiles", href: "/employees" },
+  ];
 
   return (
     <main className="app-shell">
       <AppSidebar activePage="overview" />
       <section className="main-area">
-        <header className="topbar"><div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>HR dashboard</strong></div></header>
-        <div className="page-content">
-          <div className="page-heading"><div><p className="eyebrow">PEOPLE OPERATIONS</p><h1>HR action center</h1><p className="page-subtitle">The work waiting for your attention, all in one place.</p></div></div>
-          <section className="task-panel" aria-label="HR tasks to complete">
-            <div className="task-panel-heading"><div><h2>Tasks to complete</h2><p>Open a task to continue in its full workspace.</p></div></div>
-            <div className="task-list">
-              {pendingLeave > 0 ? <Link className="task-row" href="/leave?tab=all&status=PENDING"><span className="task-row-copy"><strong>Review pending leave requests</strong><small>{pendingLeave} request{pendingLeave === 1 ? "" : "s"} waiting for HR approval</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
-              {pendingJobRequests > 0 ? <Link className="task-row" href="/recruitment/requests"><span className="task-row-copy"><strong>Review job requests</strong><small>{pendingJobRequests} request{pendingJobRequests === 1 ? "" : "s"} waiting for a decision</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
-              {recruitmentCounts.candidates > 0 ? <Link className="task-row" href="/recruitment/review"><span className="task-row-copy"><strong>Review shortlisted candidates</strong><small>{recruitmentCounts.candidates} candidate{recruitmentCounts.candidates === 1 ? "" : "s"} need attention</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
-              {recruitmentCounts.interviews > 0 ? <Link className="task-row" href="/recruitment/interviews"><span className="task-row-copy"><strong>Complete interview feedback</strong><small>{recruitmentCounts.interviews} interview{recruitmentCounts.interviews === 1 ? "" : "s"} need feedback</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
-              {missingAttendance > 0 ? <Link className="task-row" href="/attendance"><span className="task-row-copy"><strong>Complete today&apos;s attendance</strong><small>{missingAttendance} active record{missingAttendance === 1 ? "" : "s"} not recorded yet</small></span><ArrowRight aria-hidden="true" size={19} /></Link> : null}
-              {pendingLeave === 0 && pendingJobRequests === 0 && recruitmentCounts.candidates === 0 && recruitmentCounts.interviews === 0 && missingAttendance === 0 ? <p className="task-empty"><strong>You&apos;re all caught up</strong><span>There are no HR tasks waiting for you.</span></p> : null}
-            </div>
-          </section>
+        <header className="topbar">
+          <div className="breadcrumbs">
+            <Link href="/">Workspace</Link>
+            <span className="breadcrumb-divider">/</span>
+            <strong>Overview</strong>
+          </div>
+        </header>
+
+        <div className="page-content dash-page">
+          <DashHeader
+            title={`Good day, ${firstName(d.userName)}`}
+            subtitle="Here is what needs your attention."
+            date={formatLongDate(d.today)}
+          />
+
+          <StatStrip
+            stats={[
+              { label: "Headcount", value: d.headcount.total, hint: `${d.headcount.onLeave} on leave`, href: "/employees" },
+              { label: "Present today", value: `${a.present + a.late}/${a.expected}`, hint: `${a.rate}% attendance`, href: "/attendance" },
+              { label: "Pending leave", value: d.leave.pending, hint: "Awaiting decision", href: "/leave?tab=all&status=PENDING" },
+              { label: "Open positions", value: d.recruitment.open, hint: `${d.recruitment.openHeadcount} planned hires`, href: "/recruitment" },
+            ]}
+          />
+
+          <TaskList tasks={tasks} />
+
+          <PipelineCard
+            href="/recruitment"
+            stages={d.recruitment.pipeline.map((p) => ({
+              label: STAGE_LABEL[p.stage] ?? p.stage,
+              count: p.count,
+            }))}
+          />
+
+          <div className="dash-cols">
+            <ListCard
+              title="Open jobs"
+              href="/recruitment"
+              isEmpty={d.recruitment.openJobList.length === 0}
+              empty="No open positions."
+            >
+              {d.recruitment.openJobList.map((j) => (
+                <Row
+                  key={j.id}
+                  primary={j.title}
+                  secondary={`${j.department ?? "No department"} · ${j.headcount} opening${j.headcount === 1 ? "" : "s"}`}
+                  aside={<>{j.candidates} candidate{j.candidates === 1 ? "" : "s"}</>}
+                />
+              ))}
+            </ListCard>
+
+            <ListCard
+              title="Upcoming interviews"
+              href="/recruitment/interviews"
+              isEmpty={d.recruitment.upcomingInterviews.length === 0}
+              empty="No interviews scheduled."
+            >
+              <InterviewRows rows={d.recruitment.upcomingInterviews} />
+            </ListCard>
+
+            <ListCard
+              title="Out in the next 7 days"
+              href="/leave?tab=all"
+              isEmpty={d.leave.outList.length === 0}
+              empty="Nobody is scheduled to be away."
+            >
+              <LeaveRows rows={d.leave.outList} showDepartment />
+            </ListCard>
+          </div>
         </div>
       </section>
     </main>
