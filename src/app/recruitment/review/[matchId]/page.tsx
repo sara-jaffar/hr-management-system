@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
+import { CandidateActions } from "@/components/candidate-actions";
 import { LocalDateTime } from "@/components/local-date-time";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
 import { HrSlotPicker } from "@/components/hr-slot-picker";
 import { requirePermission } from "@/lib/auth-authorization";
+import { hasPermission } from "@/lib/permissions";
 import { getReviewDetail } from "@/lib/recruitment-interviews";
 import { MODE_LABEL } from "@/lib/recruitment-labels";
 import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL } from "@/lib/recruitment-process";
@@ -20,6 +21,7 @@ const TONE_TEXT = { positive: "Positive", neutral: "Note", negative: "Concern" }
 export default async function ReviewDetailPage({ params }: { params: Promise<{ matchId: string }> }) {
   const session = await requirePermission("recruitment:review");
   const isHr = session.user.role === "HR_ADMIN";
+  const canManage = hasPermission(session.user.role, "recruitment:manage");
   const { matchId } = await params;
   const detail = await getReviewDetail(matchId);
   if (!detail) notFound();
@@ -72,11 +74,15 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             </div>
             <div className="no-print candidate-action-bar">
               <div className="candidate-file-actions" aria-label="Candidate file actions">
-                {candidate.hasFile ? (
-                  <a className="secondary-button btn-sm" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
-                    <FileText aria-hidden="true" size={15} /> Open CV
-                  </a>
-                ) : <span className="cv-muted">No file stored</span>}
+                <CandidateActions
+                  candidateId={candidate.candidateId}
+                  name={candidate.displayName}
+                  hasFile={candidate.hasFile}
+                  canManage={canManage}
+                  cvHref={`/recruitment/review/${detail.matchId}/cv`}
+                  downloadHref={`/recruitment/review/${detail.matchId}/cv?download=1`}
+                  afterDeleteHref="/recruitment/review"
+                />
               </div>
             </div>
           </header>

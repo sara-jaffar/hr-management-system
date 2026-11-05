@@ -15,6 +15,8 @@ type Props = {
   needsReanalysis?: boolean;
   compact?: boolean;
   afterDeleteHref?: string;
+  cvHref?: string;
+  downloadHref?: string;
 };
 
 export function CandidateActions({
@@ -25,6 +27,8 @@ export function CandidateActions({
   needsReanalysis = false,
   compact = false,
   afterDeleteHref,
+  cvHref = `/recruitment/cv/${candidateId}`,
+  downloadHref = `/recruitment/cv/${candidateId}?download=1`,
 }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -62,7 +66,7 @@ export function CandidateActions({
   /* Table rows: one icon. Everything else lives on the candidate page. */
   if (compact) {
     return hasFile ? (
-      <IconLink label={`Open CV for ${name} in a new tab`} href={`/recruitment/cv/${candidateId}`} newTab>
+      <IconLink label={`Open CV for ${name} in a new tab`} href={cvHref} newTab>
         <FileText aria-hidden size={17} />
       </IconLink>
     ) : (
@@ -79,7 +83,7 @@ export function CandidateActions({
           <>
             <a
               className="secondary-button btn-sm"
-              href={`/recruitment/cv/${candidateId}`}
+              href={cvHref}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Open CV for ${name} in a new tab`}
@@ -88,7 +92,7 @@ export function CandidateActions({
             </a>
             <a
               className="secondary-button btn-sm"
-              href={`/recruitment/cv/${candidateId}?download=1`}
+              href={downloadHref}
               aria-label={`Download CV for ${name}`}
             >
               Download

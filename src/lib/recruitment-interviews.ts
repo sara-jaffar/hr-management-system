@@ -276,6 +276,7 @@ export type ReviewDetail = {
   } | null;
   job: { id: string; title: string };
   candidate: {
+    candidateId: string;
     displayName: string;
     fileName: string;
     hasFile: boolean;
@@ -317,7 +318,7 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
         },
       },
       job: { select: { id: true, title: true, requiredSkills: true, niceToHave: true, minYears: true } },
-      candidate: { select: { fileName: true, extracted: true, file: { select: { candidateId: true } } } },
+      candidate: { select: { id: true, fileName: true, extracted: true, file: { select: { candidateId: true } } } },
     },
   });
   if (!row) return null;
@@ -359,6 +360,7 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
       : null,
     job: { id: row.job.id, title: row.job.title },
     candidate: {
+      candidateId: row.candidate.id,
       displayName: profile.contact.name ?? row.candidate.fileName,
       fileName: row.candidate.fileName,
       hasFile: row.candidate.file !== null,
