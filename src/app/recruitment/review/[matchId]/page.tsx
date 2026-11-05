@@ -56,21 +56,27 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
           <header className="panel candidate-hero">
             <div className="candidate-hero-top">
               <div className="candidate-identity">
-                <p className="eyebrow">{job.title.toUpperCase()}</p>
+                <p className="eyebrow">CANDIDATE · {job.title.toUpperCase()}</p>
                 <h1>{candidate.displayName}</h1>
                 {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
+                {candidate.displayName !== candidate.fileName ? <p className="dialog-sub">File: {candidate.fileName}</p> : null}
                 <div className="candidate-status-row">
                   <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
-                  {candidate.hasFile ? (
-                    <a className="cv-link cv-action-button" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
-                      <FileText aria-hidden="true" size={15} /> Open CV
-                    </a>
-                  ) : null}
                 </div>
               </div>
-              <div className="dialog-score">
+              <div className={`candidate-score candidate-score-${candidate.band}`}>
                 <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
                 <span className={`status-pill band-pill-${candidate.band}`}>{BAND_LABEL[candidate.band]} match</span>
+                <small>Resume match</small>
+              </div>
+            </div>
+            <div className="no-print candidate-action-bar">
+              <div className="candidate-file-actions" aria-label="Candidate file actions">
+                {candidate.hasFile ? (
+                  <a className="secondary-button btn-sm" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
+                    <FileText aria-hidden="true" size={15} /> Open CV
+                  </a>
+                ) : <span className="cv-muted">No file stored</span>}
               </div>
             </div>
           </header>

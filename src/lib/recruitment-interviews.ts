@@ -277,6 +277,7 @@ export type ReviewDetail = {
   job: { id: string; title: string };
   candidate: {
     displayName: string;
+    fileName: string;
     hasFile: boolean;
     profile: ExtractedCv;
     score: number;
@@ -359,6 +360,7 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
     job: { id: row.job.id, title: row.job.title },
     candidate: {
       displayName: profile.contact.name ?? row.candidate.fileName,
+      fileName: row.candidate.fileName,
       hasFile: row.candidate.file !== null,
       profile: safeProfile,
       score: result.score,

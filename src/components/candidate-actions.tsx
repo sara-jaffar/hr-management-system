@@ -15,7 +15,6 @@ type Props = {
   needsReanalysis?: boolean;
   compact?: boolean;
   afterDeleteHref?: string;
-  showFileActions?: boolean;
 };
 
 export function CandidateActions({
@@ -26,7 +25,6 @@ export function CandidateActions({
   needsReanalysis = false,
   compact = false,
   afterDeleteHref,
-  showFileActions = true,
 }: Props) {
   const router = useRouter();
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -77,7 +75,7 @@ export function CandidateActions({
   return (
     <>
       <div className="action-row">
-        {showFileActions && hasFile ? (
+        {hasFile ? (
           <>
             <a
               className="secondary-button btn-sm"
@@ -96,9 +94,9 @@ export function CandidateActions({
               Download
             </a>
           </>
-        ) : showFileActions ? (
+        ) : (
           <span className="cv-muted">No file stored</span>
-        ) : null}
+        )}
 
         {canManage && hasFile ? (
           <button
