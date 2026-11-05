@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
 import { LocalDateTime } from "@/components/local-date-time";
 import { requirePermission } from "@/lib/auth-authorization";
-import { INTERVIEW_STATUS_CLASS, INTERVIEW_STATUS_LABEL, MODE_LABEL } from "@/lib/recruitment-labels";
+import { INTERVIEW_STATUS_CLASS, interviewStatusLabel, MODE_LABEL } from "@/lib/recruitment-labels";
 import { listMyInterviews, type MyInterviewRow } from "@/lib/recruitment-interviews";
 
 export const instant = false;
@@ -28,10 +28,10 @@ function InterviewTable({ rows, empty }: { rows: MyInterviewRow[]; empty: string
               <td>{r.jobTitle}</td>
               <td><LocalDateTime iso={r.scheduledAt} /></td>
               <td>{MODE_LABEL[r.mode]} · {r.durationMin} min</td>
-              <td><span className={`status-pill ${INTERVIEW_STATUS_CLASS[r.status]}`}>{INTERVIEW_STATUS_LABEL[r.status]}</span></td>
+              <td><span className={`status-pill ${INTERVIEW_STATUS_CLASS[r.status]}`}>{interviewStatusLabel(r.status, r.scheduledAt)}</span></td>
               <td>
                 <Link className="table-action-link" href={`/recruitment/interviews/${r.id}`}>
-                  {r.status === "SCHEDULED" ? "Open and give feedback" : "View"}
+                  {r.status === "SCHEDULED" ? "Interview workspace" : "View"}
                 </Link>
               </td>
             </tr>
@@ -50,7 +50,9 @@ function InterviewTable({ rows, empty }: { rows: MyInterviewRow[]; empty: string
 export default async function MyInterviewsPage() {
   await requirePermission("recruitment:interview");
   const all = await listMyInterviews();
-  const upcoming = all.filter((r) => r.status === "SCHEDULED");
+  const now = new Date();
+  const upcoming = all.filter((r) => r.status === "SCHEDULED" && new Date(r.scheduledAt).getTime() <= now.getTime());
+  const waiting = all.filter((r) => r.status === "SCHEDULED" && new Date(r.scheduledAt).getTime() > now.getTime());
   const past = all.filter((r) => r.status !== "SCHEDULED").reverse();
 
   return (
@@ -78,6 +80,17 @@ export default async function MyInterviewsPage() {
               <span className="status-pill status-pending">{upcoming.length}</span>
             </div>
             <InterviewTable rows={upcoming} empty="Nothing waiting for you." />
+          </section>
+
+          <section className="panel workflow-table-panel interview-table-panel" aria-labelledby="waiting-heading">
+            <div className="panel-heading">
+              <div>
+                <h2 id="waiting-heading">Waiting for interview</h2>
+                <p>These interviews will become ready for feedback when their scheduled time arrives.</p>
+              </div>
+              <span className="status-pill status-inactive">{waiting.length}</span>
+            </div>
+            <InterviewTable rows={waiting} empty="No upcoming interviews." />
           </section>
 
           <section className="panel workflow-table-panel interview-table-panel" aria-labelledby="past-heading">

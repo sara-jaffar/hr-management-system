@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
 import { requirePermission } from "@/lib/auth-authorization";
 import { listMyReviews } from "@/lib/recruitment-interviews";
-import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL, needsAction, processState } from "@/lib/recruitment-process";
+import { PROCESS_STEP_STATUS_CLASS, REVIEW_STATE_CLASS, needsAction, processState, processStepLabel, reviewStateLabel } from "@/lib/recruitment-process";
 import { BAND_LABEL } from "@/lib/score";
 
 export const instant = false;
@@ -66,7 +66,9 @@ export default async function ReviewListPage() {
                       <td><span className={`status-pill band-pill-${r.band}`}>{r.score}% · {BAND_LABEL[r.band]}</span></td>
                       {(() => {
                         const progress = processState(r.stage, r.decision);
-                        const label = progress ? PROCESS_STEPS[progress.active] : REVIEW_STATE_LABEL[r.state];
+                        const label = progress
+                          ? processStepLabel(progress.active, isHr ? "hr" : "manager")
+                          : reviewStateLabel(r.state, isHr ? "hr" : "manager");
                         const statusClass = progress
                           ? progress.tone === "declined" ? "status-rejected" : PROCESS_STEP_STATUS_CLASS[progress.active]
                           : REVIEW_STATE_CLASS[r.state];

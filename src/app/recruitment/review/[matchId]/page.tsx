@@ -1,15 +1,19 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
+import { CandidateActions } from "@/components/candidate-actions";
+import { CandidateStageActions } from "@/components/candidate-stage-actions";
+import { InterviewPanel } from "@/components/interview-panel";
 import { LocalDateTime } from "@/components/local-date-time";
+import { ManagerReviewPanel } from "@/components/manager-review-panel";
 import { ProcessSteps } from "@/components/process-steps";
 import { ReviewDecisionForm } from "@/components/review-decision-form";
 import { HrSlotPicker } from "@/components/hr-slot-picker";
 import { requirePermission } from "@/lib/auth-authorization";
-import { getReviewDetail } from "@/lib/recruitment-interviews";
+import { hasPermission } from "@/lib/permissions";
+import { getPipelinePanel, getReviewDetail } from "@/lib/recruitment-interviews";
 import { MODE_LABEL } from "@/lib/recruitment-labels";
-import { PROCESS_STEPS, PROCESS_STEP_STATUS_CLASS, processState, REVIEW_STATE_CLASS, REVIEW_STATE_LABEL } from "@/lib/recruitment-process";
+import { PROCESS_STEP_STATUS_CLASS, processState, processStepLabel, reviewStateLabel, REVIEW_STATE_CLASS } from "@/lib/recruitment-process";
 import { BAND_LABEL } from "@/lib/score";
 
 export const instant = false;
@@ -20,16 +24,19 @@ const TONE_TEXT = { positive: "Positive", neutral: "Note", negative: "Concern" }
 export default async function ReviewDetailPage({ params }: { params: Promise<{ matchId: string }> }) {
   const session = await requirePermission("recruitment:review");
   const isHr = session.user.role === "HR_ADMIN";
+  const canManage = hasPermission(session.user.role, "recruitment:manage");
   const { matchId } = await params;
   const detail = await getReviewDetail(matchId);
   if (!detail) notFound();
+  const pipeline = isHr ? await getPipelinePanel(matchId, detail.job.id) : null;
 
   const { candidate, job, state, slots, interview } = detail;
   const { profile, breakdown } = candidate;
   const found = breakdown.skills.filter((s) => s.status === "exact" || s.status === "related");
   const missing = breakdown.skills.filter((s) => s.status !== "exact" && s.status !== "related");
   const progress = processState(detail.stage, detail.decision);
-  const processLabel = progress ? PROCESS_STEPS[progress.active] : REVIEW_STATE_LABEL[state];
+  const viewer = isHr ? "hr" : "manager";
+  const processLabel = progress ? processStepLabel(progress.active, viewer) : reviewStateLabel(state, viewer);
   const processStatusClass = progress
     ? progress.tone === "declined"
       ? "status-rejected"
@@ -54,28 +61,74 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
           </Link>
 
           <header className="panel candidate-hero">
-            <div>
-              <p className="eyebrow">{job.title.toUpperCase()}</p>
-              <h1>{candidate.displayName}</h1>
-              {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
-              <div className="candidate-status-row">
-                <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
-                {candidate.hasFile ? (
-                  <a className="cv-link cv-action-button" href={`/recruitment/review/${detail.matchId}/cv`} target="_blank" rel="noopener noreferrer">
-                    <FileText aria-hidden="true" size={15} /> Open CV
-                  </a>
-                ) : null}
+            <div className="candidate-hero-top">
+              <div className="candidate-identity">
+                <p className="eyebrow">CANDIDATE · {job.title.toUpperCase()}</p>
+                <h1>{candidate.displayName}</h1>
+                {profile.headline ? <p className="dialog-sub">{profile.headline}</p> : null}
+                {candidate.displayName !== candidate.fileName ? <p className="dialog-sub">File: {candidate.fileName}</p> : null}
+                <div className="candidate-status-row">
+                  <span className={`status-pill ${processStatusClass}`}>{processLabel}</span>
+                </div>
+              </div>
+              <div className={`candidate-score candidate-score-${candidate.band}`}>
+                <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
+                <span className={`status-pill band-pill-${candidate.band}`}>{BAND_LABEL[candidate.band]} match</span>
+                <small>Resume match</small>
               </div>
             </div>
-            <div className="dialog-score">
-              <strong aria-label={`Match score ${candidate.score} percent`}>{candidate.score}%</strong>
-              <span className={`status-pill band-pill-${candidate.band}`}>{BAND_LABEL[candidate.band]} match</span>
+            <div className="no-print candidate-action-bar">
+              <div className="candidate-file-actions" aria-label="Candidate file actions">
+                <CandidateActions
+                  candidateId={candidate.candidateId}
+                  name={candidate.displayName}
+                  hasFile={candidate.hasFile}
+                  canManage={canManage}
+                  cvHref={`/recruitment/review/${detail.matchId}/cv`}
+                  downloadHref={`/recruitment/review/${detail.matchId}/cv?download=1`}
+                  interviewHref={state === "INTERVIEW" && interview?.mine ? `/recruitment/interviews/${interview.id}` : undefined}
+                  afterDeleteHref="/recruitment/review"
+                />
+              </div>
+              {canManage ? (
+                <div className="candidate-stage-actions" aria-label="Candidate stage actions">
+                  <CandidateStageActions
+                    matchId={detail.matchId}
+                    stage={detail.stage}
+                    name={candidate.displayName}
+                    jobOpen={job.status === "OPEN"}
+                  />
+                </div>
+              ) : null}
             </div>
           </header>
 
-          {progress ? <ProcessSteps state={progress} /> : null}
+          {progress ? <ProcessSteps state={progress} viewer={viewer} /> : null}
 
-          <section className="panel rv-panel" aria-labelledby="decision-heading">
+          {isHr && pipeline ? (
+            <>
+              <ManagerReviewPanel
+                matchId={detail.matchId}
+                stage={detail.stage}
+                candidateName={candidate.displayName}
+                review={pipeline.review}
+              />
+              {(pipeline.interviews.length > 0 || ["SHORTLISTED", "INTERVIEWING", "OFFERED", "HIRED"].includes(detail.stage)) ? (
+                <InterviewPanel
+                  matchId={detail.matchId}
+                  stage={detail.stage}
+                  candidateName={candidate.displayName}
+                  candidateEmail={profile.contact.email}
+                  jobTitle={job.title}
+                  interviews={pipeline.interviews}
+                  interviewerOptions={pipeline.interviewerOptions}
+                  defaultInterviewerId={pipeline.defaultInterviewerId}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {!isHr ? <section className="panel rv-panel" aria-labelledby="decision-heading">
             <h2 id="decision-heading">{isHr ? "Recruitment status" : "Your decision"}</h2>
 
             {state === "NEEDS_DECISION" && !isHr ? (
@@ -143,24 +196,13 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             ) : null}
 
             {state === "INTERVIEW" && interview ? (
-              <>
-                <p className="dialog-sub">
-                  Interview with {interview.interviewerName}: <LocalDateTime iso={interview.scheduledAt} />
-                </p>
-                {interview.mine ? (
-                  <div>
-                    <Link className="primary-button" href={`/recruitment/interviews/${interview.id}`}>
-                      Open the interview{interview.status === "SCHEDULED" ? " and give feedback" : ""}
-                    </Link>
-                  </div>
-                ) : null}
-              </>
+              <p className="dialog-sub">The interview is scheduled. Open the interview card above to view the booking and feedback.</p>
             ) : null}
 
             {state === "OFFERED" ? <p className="dialog-sub">{isHr ? "An offer has been made to this candidate." : "HR made an offer to this candidate."}</p> : null}
             {state === "HIRED" ? <p className="dialog-sub">This candidate was hired.</p> : null}
             {state === "CLOSED" ? <p className="dialog-sub">{isHr ? "This application is closed." : "HR closed this application."}</p> : null}
-          </section>
+          </section> : null}
 
           <div className="candidate-layout">
             <div className="candidate-main">

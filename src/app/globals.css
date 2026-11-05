@@ -802,6 +802,8 @@ th:last-child, td:last-child { padding-right: 20px; }
 .candidate-score-weak { background: #fff3f1; border-color: #efc9c3; }
 .candidate-score-weak strong { color: var(--ds-danger); }
 .candidate-action-bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 18px; border-top: 1px solid var(--ds-line); }
+.candidate-delete-button { padding: 0 12px; }
+.candidate-workspace-button { margin-left: auto; }
 .candidate-file-actions, .candidate-stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .candidate-stage-actions { justify-content: flex-end; }
 .candidate-file-actions .action-row { margin-top: 0; }
@@ -820,7 +822,7 @@ th:last-child, td:last-child { padding-right: 20px; }
 .dialog-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .dialog-head h2 { font-size: 24px; }
 .dialog-sub { margin-top: 4px; color: var(--ds-ink-3); font-size: 13px; line-height: 1.5; }
-.dialog-score { display: grid; justify-items: end; gap: 6px; }
+.dialog-score { display: grid; justify-items: end; align-content: start; gap: 6px; flex: 0 0 148px; }
 .dialog-score strong { font: 700 36px/1 var(--ds-font-display); font-variant-numeric: tabular-nums; }
 .dialog-warning { padding: 12px 14px; color: var(--ds-danger); background: var(--ds-danger-soft); border: 1px solid #efc9c3; border-radius: var(--ds-radius-sm); font-size: 14px; }
 .dialog-section { display: grid; gap: 12px; }

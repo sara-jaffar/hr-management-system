@@ -4,6 +4,7 @@ import type {
   InterviewMode,
   InterviewRecommendation,
   InterviewStatus,
+  JobStatus,
   ManagerDecision,
   UserStatus,
 } from "@/generated/prisma/enums";
@@ -271,12 +272,17 @@ export type ReviewDetail = {
     id: string;
     scheduledAt: string;
     status: InterviewStatus;
+    mode: InterviewMode;
+    durationMin: number;
+    locationOrLink: string | null;
     interviewerName: string;
     mine: boolean;
   } | null;
-  job: { id: string; title: string };
+  job: { id: string; title: string; status: JobStatus };
   candidate: {
+    candidateId: string;
     displayName: string;
+    fileName: string;
     hasFile: boolean;
     profile: ExtractedCv;
     score: number;
@@ -311,12 +317,15 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
           id: true,
           scheduledAt: true,
           status: true,
+          mode: true,
+          durationMin: true,
+          locationOrLink: true,
           interviewerId: true,
           interviewer: { select: { name: true } },
         },
       },
-      job: { select: { id: true, title: true, requiredSkills: true, niceToHave: true, minYears: true } },
-      candidate: { select: { fileName: true, extracted: true, file: { select: { candidateId: true } } } },
+      job: { select: { id: true, title: true, status: true, requiredSkills: true, niceToHave: true, minYears: true } },
+      candidate: { select: { id: true, fileName: true, extracted: true, file: { select: { candidateId: true } } } },
     },
   });
   if (!row) return null;
@@ -352,13 +361,18 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
           id: interview.id,
           scheduledAt: interview.scheduledAt.toISOString(),
           status: interview.status,
+          mode: interview.mode,
+          durationMin: interview.durationMin,
+          locationOrLink: interview.locationOrLink,
           interviewerName: interview.interviewer.name,
           mine: interview.interviewerId === session.user.id,
         }
       : null,
-    job: { id: row.job.id, title: row.job.title },
+    job: { id: row.job.id, title: row.job.title, status: row.job.status },
     candidate: {
+      candidateId: row.candidate.id,
       displayName: profile.contact.name ?? row.candidate.fileName,
+      fileName: row.candidate.fileName,
       hasFile: row.candidate.file !== null,
       profile: safeProfile,
       score: result.score,

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelInterview, makeOffer, markNoShow, scheduleInterview } from "@/app/actions/interviews";
+import { ActionDialog } from "@/components/action-dialog";
 import { EmailDraftBox } from "@/components/email-draft-box";
 import { LocalDateTime } from "@/components/local-date-time";
 import type { ApplicationStage } from "@/generated/prisma/enums";
@@ -11,7 +12,7 @@ import type { ActionResult } from "@/lib/recruitment-failure";
 import type { InterviewItem, InterviewerOption } from "@/lib/recruitment-interviews";
 import {
   INTERVIEW_STATUS_CLASS,
-  INTERVIEW_STATUS_LABEL,
+  interviewStatusLabel,
   MODE_LABEL,
 } from "@/lib/recruitment-labels";
 
@@ -40,6 +41,7 @@ export function InterviewPanel({
   const [error, setError] = useState<string | null>(null);
   const [draftFor, setDraftFor] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
+  const [cancelFor, setCancelFor] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const canSchedule = stage === "SHORTLISTED" || stage === "INTERVIEWING";
@@ -103,6 +105,11 @@ export function InterviewPanel({
     return <EmailDraftBox to={candidateEmail} subject={draft.subject} body={draft.body} />;
   }
 
+  function cancel(i: InterviewItem, reason: string) {
+    run(() => cancelInterview(i.id, reason));
+    setCancelFor(null);
+  }
+
   // Nothing to show before an interview exists, unless HR is expected to schedule it.
   if (interviews.length === 0 && !canSchedule) return null;
 
@@ -131,7 +138,7 @@ export function InterviewPanel({
           <li className="ip-item" key={i.id}>
             <div className="ip-row">
               <strong><LocalDateTime iso={i.scheduledAt} /></strong>
-              <span className={`status-pill ${INTERVIEW_STATUS_CLASS[i.status]}`}>{INTERVIEW_STATUS_LABEL[i.status]}</span>
+              <span className={`status-pill ${INTERVIEW_STATUS_CLASS[i.status]}`}>{interviewStatusLabel(i.status, i.scheduledAt)}</span>
             </div>
             <p className="ip-meta">
               {MODE_LABEL[i.mode]} · {i.durationMin} min · with {i.interviewerName}
@@ -157,10 +164,7 @@ export function InterviewPanel({
                   className="secondary-button"
                   type="button"
                   disabled={pending}
-                  onClick={() => {
-                    const reason = window.prompt("Why is this interview cancelled?");
-                    if (reason) run(() => cancelInterview(i.id, reason));
-                  }}
+                  onClick={() => setCancelFor(i.id)}
                 >
                   Cancel
                 </button>
@@ -177,6 +181,24 @@ export function InterviewPanel({
               </div>
             ) : null}
             {draftFor === i.id ? renderDraft(i) : null}
+            {cancelFor === i.id ? (
+              <ActionDialog
+                title="Cancel this interview?"
+                description={`This will notify the workflow that the interview with ${candidateName} will not take place.`}
+                reasonLabel="Reason for cancelling"
+                reasonPlaceholder="For example: candidate requested a different time"
+                confirmLabel="Cancel interview"
+                pendingLabel="Cancelling..."
+                tone="danger"
+                pending={pending}
+                error={error}
+                onConfirm={(reason) => cancel(i, reason)}
+                onClose={() => {
+                  setCancelFor(null);
+                  setError(null);
+                }}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
