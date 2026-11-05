@@ -143,6 +143,23 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
             </>
           ) : null}
 
+          {!isHr && state === "OFFERED" ? (
+            <ManagerReviewPanel
+              matchId={detail.matchId}
+              stage={detail.stage}
+              candidateName={candidate.displayName}
+              review={{
+                managerName: null,
+                decision: detail.decision,
+                note: detail.managerNote,
+                scheduleNote: detail.scheduleNote,
+                slots,
+                offerDecision: detail.offerDecision,
+                offerNote: detail.offerNote,
+              }}
+            />
+          ) : null}
+
           {!isHr ? <section className="panel rv-panel" aria-labelledby="decision-heading">
             <h2 id="decision-heading">{isHr ? "Recruitment status" : "Your decision"}</h2>
 

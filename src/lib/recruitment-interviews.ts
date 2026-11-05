@@ -273,6 +273,8 @@ export type ReviewDetail = {
   decision: ManagerDecision | null;
   managerNote: string | null;
   scheduleNote: string | null;
+  offerDecision: "ACCEPTED" | "DECLINED" | null;
+  offerNote: string | null;
   slots: SlotItem[];
   interview: {
     id: string;
@@ -314,6 +316,8 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
       managerDecision: true,
       managerNote: true,
       scheduleNote: true,
+      offerDecision: true,
+      offerNote: true,
       slots: { where: { status: "PROPOSED" }, orderBy: { startsAt: "asc" } },
       interviews: {
         where: { status: { not: "CANCELLED" } },
@@ -361,6 +365,8 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
     decision: row.managerDecision,
     managerNote: row.managerNote,
     scheduleNote: row.scheduleNote,
+    offerDecision: row.offerDecision,
+    offerNote: row.offerNote,
     slots: row.slots.map(toSlot),
     interview: interview
       ? {
