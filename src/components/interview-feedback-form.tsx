@@ -32,8 +32,8 @@ export function InterviewFeedbackForm({ interviewId, scheduledAt }: { interviewI
   }
 
   return (
-    <form className="ip-form" onSubmit={submit}>
-      {notStarted ? <p className="dialog-sub">Feedback will be available when the interview starts.</p> : null}
+    notStarted ? <p className="dialog-sub">Feedback will be available when the interview starts.</p> : (
+      <form className="ip-form" onSubmit={submit}>
       <fieldset className="ip-rating" disabled={pending || notStarted}>
         <legend>Overall rating</legend>
         {[1, 2, 3, 4, 5].map((n) => (
@@ -64,6 +64,7 @@ export function InterviewFeedbackForm({ interviewId, scheduledAt }: { interviewI
       <button className="primary-button" type="submit" disabled={pending || notStarted}>
         {pending ? "Submitting..." : "Submit feedback"}
       </button>
-    </form>
+      </form>
+    )
   );
 }

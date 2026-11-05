@@ -272,6 +272,9 @@ export type ReviewDetail = {
     id: string;
     scheduledAt: string;
     status: InterviewStatus;
+    mode: InterviewMode;
+    durationMin: number;
+    locationOrLink: string | null;
     interviewerName: string;
     mine: boolean;
   } | null;
@@ -314,6 +317,9 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
           id: true,
           scheduledAt: true,
           status: true,
+          mode: true,
+          durationMin: true,
+          locationOrLink: true,
           interviewerId: true,
           interviewer: { select: { name: true } },
         },
@@ -355,6 +361,9 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
           id: interview.id,
           scheduledAt: interview.scheduledAt.toISOString(),
           status: interview.status,
+          mode: interview.mode,
+          durationMin: interview.durationMin,
+          locationOrLink: interview.locationOrLink,
           interviewerName: interview.interviewer.name,
           mine: interview.interviewerId === session.user.id,
         }

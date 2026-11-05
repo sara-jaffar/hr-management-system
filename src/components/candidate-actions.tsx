@@ -115,7 +115,7 @@ export function CandidateActions({
 
         {canManage ? (
           <button
-            className="secondary-button btn-sm btn-danger-outline"
+            className="danger-button btn-sm candidate-delete-button"
             type="button"
             disabled={analyzing}
             onClick={() => setDeleting(true)}
