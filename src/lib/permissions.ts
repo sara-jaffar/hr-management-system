@@ -145,6 +145,7 @@ export const routePermissions: readonly RoutePermission[] = [
   { prefix: "/recruitment", permission: "recruitment:view" },
   { prefix: "/dashboard", permission: "dashboard:view" },
   { prefix: "/admin/audit", permission: "audit:view" },
+  { prefix: "/admin/deactivated", permission: "employee:deactivate" },
   { prefix: "/admin", permission: "employee:view-all" },
   { prefix: "/manager", permission: "employee:view-direct-reports" },
   { prefix: "/employee", permission: "employee:view-own" },

@@ -10,14 +10,15 @@ export function DeactivateEmployeeButton({ employeeId }: { employeeId: string })
   const [error, setError] = useState<string | null>(null);
 
   async function handleDeactivate() {
-    if (!window.confirm("Deactivate this employee account?")) return;
+    const reason = window.prompt("Reason for deactivating this account (required):");
+    if (!reason || reason.trim().length < 3) return;
     setIsPending(true);
     setError(null);
     try {
-      await deactivateEmployee({ id: employeeId });
+      await deactivateEmployee({ id: employeeId, reason });
       router.refresh();
-    } catch {
-      setError("Unable to deactivate this employee.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to deactivate this employee.");
     } finally {
       setIsPending(false);
     }

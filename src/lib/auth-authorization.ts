@@ -9,6 +9,7 @@ import {
   type Permission,
   type UserRole,
 } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 
 export type { UserRole } from "@/lib/permissions";
 
@@ -33,8 +34,14 @@ export async function requireSession() {
     redirect("/login");
   }
 
-  const role = roleSchema.safeParse(session.user.role);
-  const status = statusSchema.safeParse(session.user.status);
+  // Better Auth's cookie cache can keep a deactivated user "active" for up to 5 minutes,
+  // so role and status are always re-read from the database.
+  const fresh = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true, status: true },
+  });
+  const role = roleSchema.safeParse(fresh?.role);
+  const status = statusSchema.safeParse(fresh?.status);
 
   if (!role.success || !status.success || status.data !== "ACTIVE") {
     redirect("/login");
