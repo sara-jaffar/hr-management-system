@@ -24,7 +24,6 @@ type Props = {
 export function HirePanel({
   matchId,
   stage,
-  jobTitle,
   defaultName,
   defaultEmail,
   headcount,
@@ -137,7 +136,13 @@ export function HirePanel({
             Copy this now. The invite link is shown only once and expires on{" "}
             {new Date(outcome.expiresAt).toLocaleDateString(undefined, { dateStyle: "long" })}.
           </p>
-          <EmailDraftBox key={outcome.inviteUrl} to={outcome.email} subject={draft.subject} body={draft.body} />
+          <EmailDraftBox
+            key={outcome.inviteUrl}
+            to={outcome.email}
+            subject={draft.subject}
+            body={draft.body}
+            template="welcome"
+          />
         </div>
       ) : null}
 

@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-// The server does not know the viewer's time zone, so it renders UTC and the browser
-// swaps in the viewer's local time right after load.
+const subscribe = () => () => {};
+
 export function LocalDateTime({ iso }: { iso: string }) {
-  const [text, setText] = useState(() => `${iso.slice(0, 16).replace("T", " ")} UTC`);
-
-  useEffect(() => {
-    setText(new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }));
-  }, [iso]);
+  // The server renders an empty string, the browser renders the local format.
+  // React switches between them during hydration without a cascading render.
+  const text = useSyncExternalStore(
+    subscribe,
+    () => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
+    () => "",
+  );
 
   return <time dateTime={iso}>{text}</time>;
 }

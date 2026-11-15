@@ -13,7 +13,7 @@ export default async function JobRequestsPage() {
 
   return (
     <main className="app-shell">
-      <AppSidebar activePage="recruitment" />
+      <AppSidebar activePage="job-requests" />
       <section className="main-area">
         <header className="topbar">
           <div className="breadcrumbs"><Link href="/">Workspace</Link><span className="breadcrumb-divider">/</span><strong>Job requests</strong></div>
@@ -69,7 +69,7 @@ export default async function JobRequestsPage() {
                     <tr>
                       <td className="leave-empty" colSpan={5}>
                         <strong>No requests yet</strong>
-                        <span>Use "Request a job" to send your first one to HR.</span>
+                        <span>Use &quot;Request a job&quot; to send your first one to HR.</span>
                       </td>
                     </tr>
                   ) : null}
