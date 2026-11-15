@@ -134,6 +134,8 @@ export async function createInvitationRecords(
       subjectId: userId,
       ipAddress: args.ipAddress,
       userAgent: args.userAgent,
+      before: {},
+      after: { status: UserStatus.INVITED },
       metadata: { role: args.role, ...args.metadata },
     },
   });
@@ -168,6 +170,8 @@ export async function reissueInvitation(
       subjectId: user.id,
       ipAddress: args.ipAddress,
       userAgent: args.userAgent,
+      before: { status: UserStatus.INVITED, invitation: "previous_token" },
+      after: { status: UserStatus.INVITED, invitation: "new_token" },
       metadata: { reissued: "true" },
     },
   });

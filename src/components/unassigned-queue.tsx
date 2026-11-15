@@ -10,7 +10,7 @@ export type UnassignedPerson = {
   userId: string;
   name: string;
   email: string;
-  role: "EMPLOYEE" | "MANAGER";
+  role: "EMPLOYEE" | "MANAGER" | "HR_ADMIN";
   jobTitle: string | null;
   skills: string[];
   hasProfile: boolean;
@@ -161,7 +161,7 @@ export function UnassignedQueue({ people, departments }: { people: UnassignedPer
           <h2>Awaiting assignment</h2>
           <p>
             {people.length === 0
-              ? "Everyone with an active account has a department."
+              ? "Everyone with an active or invited account has a department."
               : `${people.length} ${people.length === 1 ? "person needs" : "people need"} a department and position.`}
           </p>
         </div>
@@ -188,7 +188,7 @@ export function UnassignedQueue({ people, departments }: { people: UnassignedPer
                   {label ? <span className="suggest-note">Suggested: {label}</span> : null}
                 </div>
                 <span className={`employee-role-badge${person.role === "MANAGER" ? " manager" : ""}`}>
-                  {person.role === "MANAGER" ? "Manager" : "Employee"}
+                  {person.role === "MANAGER" ? "Manager" : person.role === "HR_ADMIN" ? "HR administrator" : "Employee"}
                 </span>
                 <div className="unassigned-actions">
                   <Link className="table-action-link" href={`/admin/profiles/${person.userId}`}>Profile</Link>

@@ -6,6 +6,8 @@ import { AuditAction, EmployeeStatus, Role, UserStatus } from "@/generated/prism
 import { recordDeniedAccess } from "@/lib/access-audit";
 import { actionFailure, type ActionResult } from "@/lib/action-result";
 import { requirePermission } from "@/lib/auth-authorization";
+import { audit } from "@/lib/audit";
+import { canActOnTarget } from "@/lib/org-rules";
 import {
   assignUserSchema,
   changeEmployeePositionSchema,
@@ -73,13 +75,13 @@ export async function assignUserToDepartment(input: unknown): Promise<ActionResu
       }),
     ]);
 
-    if (!user || user.status !== UserStatus.ACTIVE || (user.role !== Role.EMPLOYEE && user.role !== Role.MANAGER)) {
-      throw new AssignmentError("Only active employees and managers can be placed in a department.");
+    if (!user || user.status !== UserStatus.ACTIVE || (user.role !== Role.EMPLOYEE && user.role !== Role.MANAGER && user.role !== Role.HR_ADMIN)) {
+      throw new AssignmentError("Only active employees, managers, and HR administrators can be placed in a department.");
     }
     if (!department) throw new AssignmentError("Department was not found.");
 
     const existing = user.employeeProfile;
-    if (existing && !existing.deletedAt) {
+    if (existing && !existing.deletedAt && existing.status !== EmployeeStatus.UNASSIGNED) {
       throw new AssignmentError("This person is already in a department. Move them from the department page.");
     }
     if (existing?.status === EmployeeStatus.TERMINATED) {
@@ -125,15 +127,15 @@ export async function assignUserToDepartment(input: unknown): Promise<ActionResu
         });
       }
 
-      await transaction.auditLog.create({
-        data: {
-          action: AuditAction.EMPLOYEE_CREATED,
-          success: true,
-          actorId: actor.user.id,
-          subjectId: user.id,
-          metadata: { departmentId: department.id, positionId, managerAssigned: data.makeManager },
-        },
-      });
+      await audit({
+        action: AuditAction.EMPLOYEE_UPDATED,
+        actorId: actor.user.id,
+        subjectId: user.id,
+        entityType: "Employee",
+        entityId: saved.id,
+        before: existing ? { status: EmployeeStatus.UNASSIGNED } : {},
+        after: { departmentId: department.id, positionId, status: EmployeeStatus.ACTIVE },
+      }, transaction);
       return saved;
     });
 
@@ -157,13 +159,14 @@ export async function removeEmployeeFromDepartment(input: unknown): Promise<Acti
       select: {
         id: true,
         userId: true,
+        departmentId: true,
         user: { select: { role: true } },
         managedDepartment: { select: { id: true } },
       },
     });
     if (!target) throw new AssignmentError("Employee was not found.");
 
-    if (actor.user.role === "HR_ADMIN" && target.user.role === Role.SUPER_ADMIN) {
+    if (!canActOnTarget(actor.user.role, target.user.role)) {
       await recordDeniedAccess(await headers(), {
         actorId: actor.user.id,
         permission: "employee:update",
@@ -177,23 +180,27 @@ export async function removeEmployeeFromDepartment(input: unknown): Promise<Acti
     }
 
     const now = new Date();
-    await prisma.$transaction([
-      prisma.employee.update({ where: { id: target.id }, data: { deletedAt: now, managerId: null } }),
-      prisma.employee.updateMany({ where: { managerId: target.id }, data: { managerId: null } }),
-      prisma.leaveRequest.updateMany({
+    await prisma.$transaction(async (tx) => {
+      await tx.employee.update({
+        where: { id: target.id },
+        data: { status: EmployeeStatus.UNASSIGNED, managerId: null },
+      });
+      await tx.employee.updateMany({ where: { managerId: target.id }, data: { managerId: null } });
+      await tx.leaveRequest.updateMany({
         where: { employeeId: target.id, status: "PENDING" },
         data: { status: "CANCELLED", cancelledAt: now },
-      }),
-      prisma.auditLog.create({
-        data: {
+      });
+      await audit({
           action: AuditAction.EMPLOYEE_UPDATED,
-          success: true,
           actorId: actor.user.id,
           subjectId: target.userId,
+          entityType: "Employee",
+          entityId: target.id,
+          before: { status: "ACTIVE", departmentId: target.departmentId },
+          after: { status: "UNASSIGNED", departmentId: target.departmentId },
           metadata: { removedFromDepartment: true },
-        },
-      }),
-    ]);
+        }, tx);
+    });
 
     refresh();
     return { ok: true, data: null };
@@ -220,18 +227,17 @@ export async function changeEmployeePosition(input: unknown): Promise<ActionResu
     });
     if (!position) throw new AssignmentError("Select a position that belongs to this department.");
 
-    await prisma.$transaction([
-      prisma.employee.update({ where: { id: employee.id }, data: { positionId: position.id } }),
-      prisma.auditLog.create({
-        data: {
+    await prisma.$transaction(async (tx) => {
+      await tx.employee.update({ where: { id: employee.id }, data: { positionId: position.id } });
+      await audit({
           action: AuditAction.EMPLOYEE_UPDATED,
-          success: true,
           actorId: actor.user.id,
           subjectId: employee.userId,
-          metadata: { positionId: position.id },
-        },
-      }),
-    ]);
+          entityType: "Employee",
+          entityId: employee.id,
+          after: { positionId: position.id },
+        }, tx);
+    });
 
     refresh();
     return { ok: true, data: null };
@@ -265,13 +271,13 @@ export async function createPosition(input: unknown): Promise<ActionResult<{ id:
           select: { id: true },
         })).id;
 
-    await prisma.auditLog.create({
-      data: {
-        action: AuditAction.DEPARTMENT_UPDATED,
-        success: true,
-        actorId: actor.user.id,
-        metadata: { departmentId: department.id, positionId: id, position: "created" },
-      },
+    await audit({
+      action: AuditAction.DEPARTMENT_UPDATED,
+      actorId: actor.user.id,
+      entityType: "Position",
+      entityId: id,
+      before: existing ? { deletedAt: existing.deletedAt } : {},
+      after: { departmentId: department.id, positionId: id, title: parsed.data.title, deletedAt: null },
     });
     refresh();
     return { ok: true, data: { id } };
@@ -302,17 +308,18 @@ export async function updatePosition(input: unknown): Promise<ActionResult<null>
     });
     if (duplicate) throw new AssignmentError("That title is already used in this department.");
 
-    await prisma.$transaction([
-      prisma.position.update({ where: { id: position.id }, data: { title: parsed.data.title } }),
-      prisma.auditLog.create({
-        data: {
-          action: AuditAction.DEPARTMENT_UPDATED,
-          success: true,
-          actorId: actor.user.id,
-          metadata: { departmentId: position.departmentId, positionId: position.id, position: "renamed" },
-        },
-      }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.position.findUnique({ where: { id: position.id }, select: { title: true } });
+      await tx.position.update({ where: { id: position.id }, data: { title: parsed.data.title } });
+      await audit({
+        action: AuditAction.DEPARTMENT_UPDATED,
+        actorId: actor.user.id,
+        entityType: "Position",
+        entityId: position.id,
+        before: { title: current?.title },
+        after: { title: parsed.data.title },
+      }, tx);
+    });
     refresh();
     return { ok: true, data: null };
   } catch (err) {
@@ -339,17 +346,17 @@ export async function deletePosition(input: unknown): Promise<ActionResult<null>
       throw new AssignmentError("Move the people in this position to another position first.");
     }
 
-    await prisma.$transaction([
-      prisma.position.update({ where: { id: position.id }, data: { deletedAt: new Date() } }),
-      prisma.auditLog.create({
-        data: {
-          action: AuditAction.DEPARTMENT_UPDATED,
-          success: true,
-          actorId: actor.user.id,
-          metadata: { departmentId: position.departmentId, positionId: position.id, position: "deleted" },
-        },
-      }),
-    ]);
+    await prisma.$transaction(async (tx) => {
+      await tx.position.update({ where: { id: position.id }, data: { deletedAt: new Date() } });
+      await audit({
+        action: AuditAction.DEPARTMENT_UPDATED,
+        actorId: actor.user.id,
+        entityType: "Position",
+        entityId: position.id,
+        before: { deletedAt: null },
+        after: { deleted: true },
+      }, tx);
+    });
     refresh();
     return { ok: true, data: null };
   } catch (err) {

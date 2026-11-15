@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { deactivateEmployee } from "@/app/actions/employees";
+import { deactivateEmployee, reissueEmployeeInvite } from "@/app/actions/employees";
 
 const REASONS = ["Resignation", "Contract ended", "Termination", "Retirement", "Other"] as const;
 
@@ -153,6 +153,39 @@ export function DeactivateEmployeeButton({
             document.body,
           )
         : null}
+    </>
+  );
+}
+
+export function ReissueInviteButton({ employeeId }: { employeeId: string }) {
+  const [link, setLink] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function reissue() {
+    setPending(true);
+    setError(null);
+    try {
+      const result = await reissueEmployeeInvite({ id: employeeId });
+      setLink(result.inviteUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to reissue the invitation.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return link ? (
+    <span className="invite-inline-result">
+      <input aria-label="Invitation link" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+      <button className="table-action-link" onClick={() => void navigator.clipboard.writeText(link)} type="button">Copy</button>
+    </span>
+  ) : (
+    <>
+      <button className="table-action-link" disabled={pending} onClick={() => void reissue()} type="button">
+        {pending ? "Reissuing..." : "Reissue invite"}
+      </button>
+      {error ? <span className="admin-inline-error">{error}</span> : null}
     </>
   );
 }

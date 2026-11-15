@@ -10,7 +10,7 @@ type Option = { id: string; label: string };
 type EmployeeEditFormProps = {
   employee: {
     id: string;
-    status: "ACTIVE" | "ON_LEAVE" | "TERMINATED";
+    status: "ACTIVE" | "ON_LEAVE" | "UNASSIGNED" | "TERMINATED";
     startDate: string;
     phone: string | null;
     departmentId: string;
@@ -67,7 +67,7 @@ export function AdminEmployeeEditForm({ employee, departments, positions, manage
       <label className="auth-field">Department<select defaultValue={employee.departmentId} name="departmentId">{departments.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
       <label className="auth-field">Position<select defaultValue={employee.positionId} name="positionId">{positions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
       <label className="auth-field">Manager<select defaultValue={employee.managerId ?? ""} name="managerId"><option value="">No manager</option>{managers.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
-      <label className="auth-field">Status<select defaultValue={employee.status} name="status"><option value="ACTIVE">Active</option><option value="ON_LEAVE">On leave</option><option value="TERMINATED">Terminated</option></select></label>
+      <label className="auth-field">Status<select defaultValue={employee.status} name="status"><option value="ACTIVE">Active</option><option value="ON_LEAVE">On leave</option><option value="UNASSIGNED">Awaiting assignment</option><option value="TERMINATED">Terminated</option></select></label>
       <label className="auth-field">Start date<input defaultValue={employee.startDate} name="startDate" type="date" /></label>
       <label className="auth-field">Phone<input defaultValue={employee.phone ?? ""} name="phone" type="tel" /></label>
       {error ? <p className="auth-form-error" role="alert">{error}</p> : null}
