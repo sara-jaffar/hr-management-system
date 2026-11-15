@@ -62,7 +62,7 @@ const defaultProfile = (account: SeedAccount, skills: string[], summary: string)
 const seedAccounts: readonly SeedAccount[] = [
   {
     userId: "seed-role-superadmin",
-    name: "Alex Stone",
+    name: "Super Admin",
     email: "superadmin@example.test",
     role: Role.SUPER_ADMIN,
     department: "Executive",

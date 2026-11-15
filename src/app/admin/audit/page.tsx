@@ -35,7 +35,7 @@ function detailsOf(row: Row): Record<string, unknown> | null {
 }
 
 export default async function AuditLogPage({ searchParams }: Props) {
-  await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
+  await requireRole(["SUPER_ADMIN"]);
   const { action } = await searchParams;
   const filter = action && ACTIONS.includes(action) ? (action as AuditAction) : undefined;
   const rows = await loadRows(filter);

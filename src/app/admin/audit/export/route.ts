@@ -12,7 +12,7 @@ function cell(value: unknown): string {
 
 export async function GET(request: Request) {
   try {
-    await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
+    await requireRole(["SUPER_ADMIN"]);
   } catch (err) {
     if (err instanceof AuthorizationError) return new NextResponse("Forbidden", { status: 403 });
     throw err;

@@ -195,7 +195,7 @@ export async function createEmployee(input: unknown) {
     ? await prisma.employee.findFirst({ where: { id: managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
     : null;
 
-  if (!user || (user.role === Role.SUPER_ADMIN && actor.user.role === "HR_ADMIN")) {
+  if  (!user || user.role === Role.SUPER_ADMIN) {
     throw new Error("Unable to create this employee.");
   }
   if (!department || !position || position.departmentId !== department.id || (managerId && !manager)) {
@@ -297,6 +297,15 @@ export async function deactivateEmployee(input: unknown) {
       where: { role: Role.SUPER_ADMIN, status: "ACTIVE", id: { not: target.userId } },
     });
     if (others === 0) throw new Error("You cannot deactivate the last super admin.");
+  }
+
+  if (target.user.role === Role.HR_ADMIN) {
+    const others = await prisma.user.count({
+      where: { role: Role.HR_ADMIN, status: "ACTIVE", id: { not: target.userId } },
+    });
+    if (others === 0) {
+      throw new Error("You cannot deactivate the last HR administrator. Invite another one first.");
+    }
   }
 
   const now = new Date();
