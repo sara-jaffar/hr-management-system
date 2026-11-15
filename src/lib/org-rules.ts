@@ -43,7 +43,7 @@ export function isAwaitingAssignment(input: {
   role: UserRole;
   employee: { deletedAt: Date | null; status: "ACTIVE" | "ON_LEAVE" | "TERMINATED" | "UNASSIGNED" } | null;
 }): boolean {
-  if (!["EMPLOYEE", "MANAGER"].includes(input.role) || !["INVITED", "ACTIVE"].includes(input.userStatus)) {
+  if (!["EMPLOYEE", "MANAGER", "HR_ADMIN"].includes(input.role) || !["INVITED", "ACTIVE"].includes(input.userStatus)) {
     return false;
   }
   return input.employee === null || input.employee.deletedAt !== null || input.employee.status === "UNASSIGNED";

@@ -39,6 +39,11 @@ describe("organization rules", () => {
       employee: { deletedAt: null, status: "UNASSIGNED" },
     })).toBe(true);
     expect(isAwaitingAssignment({
+      userStatus: "ACTIVE",
+      role: "HR_ADMIN",
+      employee: { deletedAt: null, status: "UNASSIGNED" },
+    })).toBe(true);
+    expect(isAwaitingAssignment({
       userStatus: "INVITED",
       role: "EMPLOYEE",
       employee: { deletedAt: null, status: "ACTIVE" },

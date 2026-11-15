@@ -59,7 +59,7 @@ export default async function UserManagementPage() {
       userId: user.id,
       name: user.name,
       email: user.email,
-      role: user.role === "MANAGER" ? "MANAGER" : "EMPLOYEE",
+      role: user.role === "MANAGER" ? "MANAGER" : user.role === "HR_ADMIN" ? "HR_ADMIN" : "EMPLOYEE",
       jobTitle: values?.jobTitle || null,
       skills: values?.skills ?? [],
       hasProfile: values !== null,

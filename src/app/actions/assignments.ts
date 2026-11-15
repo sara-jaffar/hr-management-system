@@ -75,8 +75,8 @@ export async function assignUserToDepartment(input: unknown): Promise<ActionResu
       }),
     ]);
 
-    if (!user || user.status !== UserStatus.ACTIVE || (user.role !== Role.EMPLOYEE && user.role !== Role.MANAGER)) {
-      throw new AssignmentError("Only active employees and managers can be placed in a department.");
+    if (!user || user.status !== UserStatus.ACTIVE || (user.role !== Role.EMPLOYEE && user.role !== Role.MANAGER && user.role !== Role.HR_ADMIN)) {
+      throw new AssignmentError("Only active employees, managers, and HR administrators can be placed in a department.");
     }
     if (!department) throw new AssignmentError("Department was not found.");
 
