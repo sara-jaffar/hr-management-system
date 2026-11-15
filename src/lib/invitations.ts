@@ -134,6 +134,8 @@ export async function createInvitationRecords(
       subjectId: userId,
       ipAddress: args.ipAddress,
       userAgent: args.userAgent,
+      before: {},
+      after: { status: UserStatus.INVITED },
       metadata: { role: args.role, ...args.metadata },
     },
   });
