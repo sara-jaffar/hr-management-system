@@ -17,7 +17,7 @@ export default async function UserManagementPage() {
     listEmployees({ search: "", status: "CURRENT", page: 1, pageSize: 100 }),
     prisma.user.findMany({
       where: {
-        role: { in: ["EMPLOYEE", "MANAGER"] },
+        role: { in: ["EMPLOYEE", "MANAGER", "HR_ADMIN"] },
       },
       select: {
         id: true,
