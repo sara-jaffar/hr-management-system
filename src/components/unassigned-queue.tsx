@@ -161,7 +161,7 @@ export function UnassignedQueue({ people, departments }: { people: UnassignedPer
           <h2>Awaiting assignment</h2>
           <p>
             {people.length === 0
-              ? "Everyone with an active account has a department."
+              ? "Everyone with an active or invited account has a department."
               : `${people.length} ${people.length === 1 ? "person needs" : "people need"} a department and position.`}
           </p>
         </div>

@@ -16,6 +16,7 @@ export default async function DeactivatedPeoplePage() {
     prisma.employee.findMany({
       where: {
         deletedAt: { not: null },
+        status: "TERMINATED",
         ...(actor.user.role === "HR_ADMIN" ? { user: { role: { not: "SUPER_ADMIN" as const } } } : {}),
       },
       select: {

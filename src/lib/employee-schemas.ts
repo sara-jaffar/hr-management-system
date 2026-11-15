@@ -14,7 +14,7 @@ const employeeFieldsSchema = z.object({
   departmentId: uuidSchema,
   positionId: uuidSchema,
   managerId: uuidSchema.nullable().optional(),
-  status: z.enum(["ACTIVE", "ON_LEAVE", "TERMINATED"]),
+  status: z.enum(["ACTIVE", "ON_LEAVE", "UNASSIGNED", "TERMINATED"]),
   startDate: dateSchema,
   phone: z.string().trim().max(50, "Phone number is too long.").nullable().optional(),
 });

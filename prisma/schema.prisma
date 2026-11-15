@@ -68,6 +68,7 @@ enum AttendanceSource {
 enum EmployeeStatus {
   ACTIVE
   ON_LEAVE
+  UNASSIGNED
   TERMINATED
 }
 
