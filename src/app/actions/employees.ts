@@ -4,7 +4,9 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { AuditAction, EmployeeStatus, Role } from "@/generated/prisma/enums";
 import { recordDeniedAccess } from "@/lib/access-audit";
+import { audit } from "@/lib/audit";
 import { requirePermission, requireSession, type UserRole } from "@/lib/auth-authorization";
+import { buildInviteUrl, reissueInvitation, requestContext } from "@/lib/invitations";
 import { prisma } from "@/lib/prisma";
 import { createEmployeeSchema, employeeIdSchema, updateEmployeeSchema } from "@/lib/employee-schemas";
 
@@ -13,6 +15,17 @@ const listEmployeesSchema = z.object({
   status: z.enum(["CURRENT", "ALL", "ACTIVE", "ON_LEAVE", "TERMINATED"]).default("CURRENT"),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+const deactivateSchema = z.object({
+  id: z.string().uuid(),
+  reason: z.string().trim().min(3, "Enter a reason.").max(500),
+});
+
+const reactivateSchema = z.object({
+  id: z.string().uuid(),
+  departmentId: z.string().uuid(),
+  positionId: z.string().uuid(),
 });
 
 const employeeSelect = {
@@ -182,7 +195,7 @@ export async function createEmployee(input: unknown) {
     ? await prisma.employee.findFirst({ where: { id: managerId, deletedAt: null, departmentId: parsed.data.departmentId, user: { role: Role.MANAGER, status: "ACTIVE" } }, select: { id: true } })
     : null;
 
-  if (!user || (user.role === Role.SUPER_ADMIN && actor.user.role === "HR_ADMIN")) {
+  if  (!user || user.role === Role.SUPER_ADMIN) {
     throw new Error("Unable to create this employee.");
   }
   if (!department || !position || position.departmentId !== department.id || (managerId && !manager)) {
@@ -202,9 +215,16 @@ export async function createEmployee(input: unknown) {
       },
       select: employeeSelect,
     });
-    await transaction.auditLog.create({
-      data: { action: AuditAction.EMPLOYEE_CREATED, success: true, actorId: actor.user.id, subjectId: user.id },
-    });
+    await audit(
+      {
+        action: AuditAction.EMPLOYEE_CREATED,
+        actorId: actor.user.id,
+        subjectId: user.id,
+        entityType: "Employee",
+        entityId: created.id,
+      },
+      transaction,
+    );
     return created;
   });
   return serializeEmployee(employee);
@@ -245,9 +265,18 @@ export async function updateEmployee(input: unknown) {
       },
       select: employeeSelect,
     });
-    await transaction.auditLog.create({
-      data: { action: AuditAction.EMPLOYEE_UPDATED, success: true, actorId: actor.user.id, subjectId: target.userId },
-    });
+    await audit(
+      {
+        action: AuditAction.EMPLOYEE_UPDATED,
+        actorId: actor.user.id,
+        subjectId: target.userId,
+        entityType: "Employee",
+        entityId: target.id,
+        before: { departmentId: target.departmentId },
+        after: { departmentId: department.id, positionId: position.id, status: parsed.data.status },
+      },
+      transaction,
+    );
     return updated;
   });
   return serializeEmployee(employee);
@@ -255,38 +284,150 @@ export async function updateEmployee(input: unknown) {
 
 export async function deactivateEmployee(input: unknown) {
   const actor = await requirePermission("employee:deactivate");
-  const parsed = employeeIdSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Invalid employee identifier.");
+  const parsed = deactivateSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Enter a reason of at least 3 characters.");
+
   const target = await requireEmployeeTarget(parsed.data.id, actor, "employee:deactivate");
-  if (target.userId === actor.user.id) {
-    throw new Error("You cannot deactivate your own account.");
+  if (target.userId === actor.user.id) throw new Error("You cannot deactivate your own account.");
+  if (target.managedDepartment) {
+    throw new Error("Assign a different manager to this department before deactivating this person.");
+  }
+  if (target.user.role === Role.SUPER_ADMIN) {
+    const others = await prisma.user.count({
+      where: { role: Role.SUPER_ADMIN, status: "ACTIVE", id: { not: target.userId } },
+    });
+    if (others === 0) throw new Error("You cannot deactivate the last super admin.");
   }
 
-  await prisma.$transaction(async (transaction) => {
-    await transaction.employee.update({
+  if (target.user.role === Role.HR_ADMIN) {
+    const others = await prisma.user.count({
+      where: { role: Role.HR_ADMIN, status: "ACTIVE", id: { not: target.userId } },
+    });
+    if (others === 0) {
+      throw new Error("You cannot deactivate the last HR administrator. Invite another one first.");
+    }
+  }
+
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.employee.update({
       where: { id: target.id },
-      data: { status: EmployeeStatus.TERMINATED, deletedAt: new Date() },
+      data: { status: EmployeeStatus.TERMINATED, deletedAt: now },
     });
-    await transaction.user.update({
+    // Anyone who reported to this person is left without a manager instead of pointing at a ghost.
+    await tx.employee.updateMany({ where: { managerId: target.id }, data: { managerId: null } });
+
+    await tx.user.update({
       where: { id: target.userId },
-      data: { status: "DISABLED" },
-    });
-    await transaction.leaveRequest.updateMany({
-      where: { employeeId: target.id, status: "PENDING" },
-      data: { status: "CANCELLED", cancelledAt: new Date() },
-    });
-    await transaction.auditLog.create({
       data: {
-        action: AuditAction.LEAVE_CANCELLED,
-        success: true,
-        actorId: actor.user.id,
-        subjectId: target.userId,
-        metadata: { reason: "employee_deactivated" },
+        status: "DISABLED",
+        deactivatedAt: now,
+        deactivatedById: actor.user.id,
+        deactivationReason: parsed.data.reason,
       },
     });
-    await transaction.auditLog.create({
-      data: { action: AuditAction.EMPLOYEE_DEACTIVATED, success: true, actorId: actor.user.id, subjectId: target.userId },
+    // Kill every session and any unused invite or reset link right away.
+    await tx.session.deleteMany({ where: { userId: target.userId } });
+    await tx.authToken.updateMany({ where: { userId: target.userId, usedAt: null }, data: { usedAt: now } });
+
+    const cancelled = await tx.leaveRequest.updateMany({
+      where: { employeeId: target.id, status: "PENDING" },
+      data: { status: "CANCELLED", cancelledAt: now },
     });
+    if (cancelled.count > 0) {
+      await audit(
+        {
+          action: AuditAction.LEAVE_CANCELLED,
+          actorId: actor.user.id,
+          subjectId: target.userId,
+          metadata: { reason: "employee_deactivated", count: cancelled.count },
+        },
+        tx,
+      );
+    }
+
+    await audit(
+      {
+        action: AuditAction.EMPLOYEE_DEACTIVATED,
+        actorId: actor.user.id,
+        subjectId: target.userId,
+        entityType: "Employee",
+        entityId: target.id,
+        before: { status: "ACTIVE" },
+        after: { status: "TERMINATED" },
+        metadata: { reason: parsed.data.reason },
+      },
+      tx,
+    );
   });
   return { success: true as const };
+}
+
+// Reactivation re-validates the department and position, then sends the person back through
+// the invitation flow so they choose a fresh password. The link is shown to the admin once.
+export async function reactivateEmployee(input: unknown) {
+  const actor = await requirePermission("employee:deactivate");
+  const parsed = reactivateSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Invalid reactivation details.");
+
+  const target = await prisma.employee.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, userId: true, deletedAt: true, user: { select: { role: true } } },
+  });
+  if (!target || !target.deletedAt) throw new Error("Only deactivated employees can be reactivated.");
+  if (actor.user.role === "HR_ADMIN" && target.user.role === Role.SUPER_ADMIN) {
+    throw new Error("You are not authorized to modify this employee.");
+  }
+
+  const [department, position] = await Promise.all([
+    prisma.department.findFirst({
+      where: { id: parsed.data.departmentId, deletedAt: null },
+      select: { id: true, managerId: true },
+    }),
+    prisma.position.findFirst({ where: { id: parsed.data.positionId, deletedAt: null } }),
+  ]);
+  if (!department || !position || position.departmentId !== department.id) {
+    throw new Error("Choose a valid department and position.");
+  }
+
+  const context = await requestContext();
+  const issued = await prisma.$transaction(async (tx) => {
+    await tx.employee.update({
+      where: { id: target.id },
+      data: {
+        deletedAt: null,
+        status: EmployeeStatus.ACTIVE,
+        departmentId: department.id,
+        positionId: position.id,
+        managerId: department.managerId && department.managerId !== target.id ? department.managerId : null,
+      },
+    });
+    await tx.user.update({
+      where: { id: target.userId },
+      data: {
+        status: "INVITED", // must set a new password before signing in
+        deactivatedAt: null,
+        deactivatedById: null,
+        deactivationReason: null,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
+    });
+    const link = await reissueInvitation(tx, { userId: target.userId, actorId: actor.user.id, ...context });
+    await audit(
+      {
+        action: AuditAction.EMPLOYEE_REACTIVATED,
+        actorId: actor.user.id,
+        subjectId: target.userId,
+        entityType: "Employee",
+        entityId: target.id,
+        before: { status: "TERMINATED" },
+        after: { status: "ACTIVE", departmentId: department.id, positionId: position.id },
+      },
+      tx,
+    );
+    return link;
+  });
+
+  return { success: true as const, inviteUrl: buildInviteUrl(issued.rawToken), expiresAt: issued.expiresAt };
 }

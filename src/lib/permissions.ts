@@ -40,25 +40,19 @@ export const PERMISSIONS = [
   "recruitment:request",
   "recruitment:interview",
   "recruitment:review",
+  "audit:view",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
   SUPER_ADMIN: [
     "workspace:view",
-    "leave:request",
-    "leave:view-own",
-    "leave:view-all",
-    "leave:approve-hr",
     "account:password-change",
     "employee:view-all",
-    "employee:create",
-    "employee:update",
     "employee:deactivate",
     "admin:invite",
     "admin:reset-password",
-    "profile:edit-own",
-    "profile:view-all",
+    "audit:view",
   ],
   HR_ADMIN: [
     "dashboard:view",
@@ -141,6 +135,8 @@ export const routePermissions: readonly RoutePermission[] = [
   { prefix: "/recruitment/requests", permission: "recruitment:request" },
   { prefix: "/recruitment", permission: "recruitment:view" },
   { prefix: "/dashboard", permission: "dashboard:view" },
+  { prefix: "/admin/audit", permission: "audit:view" },
+  { prefix: "/admin/deactivated", permission: "employee:deactivate" },
   { prefix: "/admin", permission: "employee:view-all" },
   { prefix: "/manager", permission: "employee:view-direct-reports" },
   { prefix: "/employee", permission: "employee:view-own" },

@@ -28,8 +28,8 @@ const ALIASES: Record<string, string> = {
   objectorientedprogramming: "oop",
 };
 
-export function skillId(name: string): string {
-  const collapsed = name
+const collapse = (name: string) =>
+  name
     .normalize("NFKC")
     .toLowerCase()
     .replace(/c\+\+/g, "cpp")
@@ -37,8 +37,15 @@ export function skillId(name: string): string {
     .replace(/f#/g, "fsharp")
     .replace(/\.net/g, "dotnet")
     .replace(/[^\p{L}\p{N}]+/gu, "");
-  return ALIASES[collapsed] ?? ALIASES[collapsed.replace(/s$/, "")] ?? collapsed.replace(/s$/, "") ?? collapsed;
+
+export function skillId(name: string): string {
+  const c = collapse(name);
+  if (ALIASES[c]) return ALIASES[c];
+  if (CANONICAL.has(c)) return c; // never singularize a known skill
+  const singular = c.length > 3 && c.endsWith("s") && !c.endsWith("ss") ? c.slice(0, -1) : c;
+  return ALIASES[singular] ?? singular;
 }
+
 
 // If the CV has the key skill, it partly satisfies each [target, credit] pair.
 export const IMPLIES: Record<string, ReadonlyArray<readonly [string, number]>> = {
@@ -66,3 +73,10 @@ export const IMPLIES: Record<string, ReadonlyArray<readonly [string, number]>> =
   flask: [["python", 0.8]],
   fastapi: [["python", 0.8]],
 };
+
+const CANONICAL = new Set([
+  ...Object.values(ALIASES),
+  ...Object.keys(IMPLIES),
+  ...Object.values(IMPLIES).flatMap((pairs) => pairs.map(([target]) => target)),
+  "aws", "css", "ios", "redis", "express", "kubernetes", "nextjs", "nodejs", "nestjs", "sass",
+]);

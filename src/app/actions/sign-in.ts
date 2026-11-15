@@ -85,9 +85,10 @@ export async function signIn(input: unknown): Promise<LoginResult> {
       ? callbackUrl
       : null;
   // Onboarding comes first: until the profile is complete, every sign-in lands on /profile.
-  const redirectPath = user.profile?.completedAt
-    ? (safeCallbackUrl ?? landingPathForRole(user.role))
-    : ONBOARDING_PATH;
+  const redirectPath =
+    user.role === "SUPER_ADMIN" || user.profile?.completedAt
+      ? (safeCallbackUrl ?? landingPathForRole(user.role))
+      : ONBOARDING_PATH;
 
   try {
     await auth.api.signInEmail({

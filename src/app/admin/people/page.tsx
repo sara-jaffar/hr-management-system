@@ -95,7 +95,7 @@ export default async function UserManagementPage() {
                             <Link className="table-action-link" href={`/admin/people/${employee.id}/edit`}>Edit</Link>
                             {employee.userId === session.user.id || (session.user.role === "HR_ADMIN" && employee.user.role === "SUPER_ADMIN")
                               ? <span className="admin-muted-action">Protected account</span>
-                              : <DeactivateEmployeeButton employeeId={employee.id} />}
+                              : <DeactivateEmployeeButton employeeId={employee.id} employeeName={employee.user.name} />}
                           </div>
                         </td>
                       </tr>

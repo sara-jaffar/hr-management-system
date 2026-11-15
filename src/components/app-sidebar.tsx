@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Bot,
   Briefcase,
   Building2,
   CalendarCheck,
@@ -12,8 +13,11 @@ import {
   ClipboardList,
   Clock3,
   LayoutDashboard,
+  ScrollText,
+  Search,
   User,
   UserCheck,
+  UserX,
   Users,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
@@ -34,6 +38,10 @@ type AppSidebarProps = {
     | "job-requests"
     | "review"
     | "interviews"
+    | "audit"
+    | "deactivated"
+    | "search"
+    | "assistant"
     | "profile";
 };
 
@@ -49,12 +57,16 @@ const navigation: readonly {
   { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
   { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
   { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update" },
+  { label: "Deactivated", icon: UserX, href: "/admin/deactivated", page: "deactivated", permission: "employee:deactivate" },
   { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
   { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
   { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
+  { label: "Smart search", icon: Search, href: "/recruitment/search", page: "search", permission: "recruitment:view" },
   { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "job-requests", permission: "recruitment:request" },
   { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review" },
   { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview" },
+  { label: "Audit log", icon: ScrollText, href: "/admin/audit", page: "audit", permission: "audit:view" },
+  { label: "Assistant", icon: Bot, href: "/assistant", page: "assistant", permission: "workspace:view" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {

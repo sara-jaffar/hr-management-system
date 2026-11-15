@@ -44,6 +44,13 @@ enum AuditAction {
   LEAVE_CANCELLED
   PROFILE_UPDATED
   PROFILE_CV_PARSED
+  USER_DEACTIVATED
+  USER_REACTIVATED
+  EMPLOYEE_REACTIVATED
+  EMAIL_SENT
+  EMAIL_FAILED
+  CV_ANALYZED
+  AI_ASSISTANT_QUERY
 }
 
 enum AttendanceStatus {
@@ -90,31 +97,35 @@ enum LeaveApprovalStage {
 }
 
 model User {
-  id                      String            @id
-  name                    String
-  email                   String            @unique
-  emailVerified           Boolean           @default(false)
-  image                   String?
-  role                    Role              @default(EMPLOYEE)
-  status                  UserStatus        @default(INVITED)
-  failedLoginAttempts     Int               @default(0)
-  lockedUntil             DateTime?
-  createdAt               DateTime
-  updatedAt               DateTime
-  sessions                Session[]
-  accounts                Account[]
-  targetTokens            AuthToken[]       @relation("TokenTarget")
-  createdTokens           AuthToken[]       @relation("TokenCreator")
-  auditEvents             AuditLog[]        @relation("AuditSubject")
-  actedAuditEvents        AuditLog[]        @relation("AuditActor")
-  employeeProfile         Employee?
-  profile                 EmployeeProfile?
-  createdDepartments      Department[]      @relation("DepartmentCreator")
-  createdPositions        Position[]        @relation("PositionCreator")
-  leaveApprovals          LeaveApproval[]   @relation("LeaveApprovalApprover")
-  interviews              Interview[]       @relation("InterviewInterviewer")
-  hires                   JobMatch[]        @relation("JobMatchHire")
-    proposedSlots           InterviewSlot[]   @relation("SlotProposer")
+  id                  String           @id
+  name                String
+  email               String           @unique
+  emailVerified       Boolean          @default(false)
+  image               String?
+  role                Role             @default(EMPLOYEE)
+  status              UserStatus       @default(INVITED)
+  failedLoginAttempts Int              @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime
+  updatedAt           DateTime
+  sessions            Session[]
+  accounts            Account[]
+  targetTokens        AuthToken[]      @relation("TokenTarget")
+  createdTokens       AuthToken[]      @relation("TokenCreator")
+  auditEvents         AuditLog[]       @relation("AuditSubject")
+  actedAuditEvents    AuditLog[]       @relation("AuditActor")
+  employeeProfile     Employee?
+  profile             EmployeeProfile?
+  createdDepartments  Department[]     @relation("DepartmentCreator")
+  createdPositions    Position[]       @relation("PositionCreator")
+  leaveApprovals      LeaveApproval[]  @relation("LeaveApprovalApprover")
+  interviews          Interview[]      @relation("InterviewInterviewer")
+  hires               JobMatch[]       @relation("JobMatchHire")
+  proposedSlots       InterviewSlot[]  @relation("SlotProposer")
+  deactivatedAt       DateTime?
+  deactivatedById     String?
+  deactivationReason  String?          @db.VarChar(500)
+  sentEmails          EmailLog[]       @relation("EmailSender")
 }
 
 model Session {
@@ -181,20 +192,26 @@ model AuthToken {
 }
 
 model AuditLog {
-  id        String      @id @default(cuid())
-  action    AuditAction
-  success   Boolean
-  actorId   String?
-  subjectId String?
-  ipAddress String?
-  userAgent String?
-  metadata  Json?
-  createdAt DateTime    @default(now())
-  actor     User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
-  subject   User?       @relation("AuditSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  id         String      @id @default(cuid())
+  action     AuditAction
+  success    Boolean
+  actorId    String?
+  subjectId  String?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  subject    User?       @relation("AuditSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  entityType String?
+  entityId   String?
+  before     Json?
+  after      Json?
 
   @@index([action, createdAt])
   @@index([subjectId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }
 
 model Department {
@@ -372,6 +389,7 @@ model Candidate {
   createdAt    DateTime       @default(now())
   matches      JobMatch[]
   file         CandidateFile?
+  embedding    Json?
 }
 
 model CandidateFile {
@@ -383,28 +401,29 @@ model CandidateFile {
 }
 
 model JobMatch {
-  id             String             @id @default(cuid())
-  jobId          String
-  candidateId    String
-  score          Int
-  matched        Json
-  missing        Json
-  niceMatched    Json
-  stage          ApplicationStage   @default(SUGGESTED)
-  stageUpdatedAt DateTime           @default(now())
-  createdAt      DateTime           @default(now())
-  job            JobPosting         @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  candidate      Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  events         ApplicationEvent[]
-    hiredUserId    String?
-  hiredUser      User?              @relation("JobMatchHire", fields: [hiredUserId], references: [id], onDelete: SetNull)
-  interviews     Interview[]
-    managerDecision    ManagerDecision?
+  id                 String             @id @default(cuid())
+  jobId              String
+  candidateId        String
+  score              Int
+  matched            Json
+  missing            Json
+  niceMatched        Json
+  stage              ApplicationStage   @default(SUGGESTED)
+  stageUpdatedAt     DateTime           @default(now())
+  createdAt          DateTime           @default(now())
+  job                JobPosting         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate          Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  events             ApplicationEvent[]
+  hiredUserId        String?
+  hiredUser          User?              @relation("JobMatchHire", fields: [hiredUserId], references: [id], onDelete: SetNull)
+  interviews         Interview[]
+  managerDecision    ManagerDecision?
   managerNote        String?            @db.VarChar(500)
   managerDecidedAt   DateTime?
   managerDecidedById String?
   scheduleNote       String?            @db.VarChar(500)
   slots              InterviewSlot[]
+
   @@unique([jobId, candidateId])
   @@index([jobId, score])
   @@index([jobId, stage])
@@ -527,4 +546,28 @@ model InterviewSlot {
   proposedBy     User          @relation("SlotProposer", fields: [proposedById], references: [id], onDelete: Restrict)
 
   @@index([matchId, status])
+}
+
+enum EmailStatus {
+  SENT
+  FAILED
+}
+
+model EmailLog {
+  id         String      @id @default(cuid())
+  toEmail    String
+  subject    String      @db.VarChar(300)
+  template   String      @db.VarChar(60)
+  provider   String      @db.VarChar(30)
+  status     EmailStatus
+  error      String?     @db.VarChar(500)
+  providerId String?
+  sentById   String?
+  createdAt  DateTime    @default(now())
+  sentBy     User?       @relation("EmailSender", fields: [sentById], references: [id], onDelete: SetNull)
+  refKey     String?     @db.VarChar(64)
+
+  @@index([createdAt])
+  @@index([toEmail])
+  @@index([refKey, status])
 }

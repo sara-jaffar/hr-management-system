@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitReview } from "@/app/actions/review";
 
@@ -11,6 +11,8 @@ function localNowValue() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
+
+const noopSubscribe = () => () => {};
 
 export function ReviewDecisionForm({
   matchId,
@@ -26,12 +28,11 @@ export function ReviewDecisionForm({
   const [mode, setMode] = useState("VIDEO");
   const [location, setLocation] = useState("");
   const [note, setNote] = useState("");
-  const [min, setMin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Computed after mount so server and browser never disagree about "now".
-  useEffect(() => setMin(localNowValue()), []);
+  // Empty on the server, the viewer's local "now" in the browser, so they never disagree.
+  const min = useSyncExternalStore(noopSubscribe, localNowValue, () => "");
 
   function submit(event: React.FormEvent) {
     event.preventDefault();

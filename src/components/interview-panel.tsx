@@ -102,7 +102,7 @@ export function InterviewPanel({
       mode: i.mode,
       locationOrLink: i.locationOrLink,
     });
-    return <EmailDraftBox to={candidateEmail} subject={draft.subject} body={draft.body} />;
+    return <EmailDraftBox to={candidateEmail} subject={draft.subject} body={draft.body} template="interview" />;
   }
 
   function cancel(i: InterviewItem, reason: string) {
@@ -158,7 +158,7 @@ export function InterviewPanel({
             {i.status === "SCHEDULED" ? (
               <div className="cv-actions">
                 <button className="secondary-button" type="button" onClick={() => setDraftFor(draftFor === i.id ? null : i.id)}>
-                  {draftFor === i.id ? "Hide invitation" : "Invitation text"}
+                  {draftFor === i.id ? "Hide invitation email" : "Invitation email"}
                 </button>
                 <button
                   className="secondary-button"
@@ -166,7 +166,7 @@ export function InterviewPanel({
                   disabled={pending}
                   onClick={() => setCancelFor(i.id)}
                 >
-                  Cancel
+                  Cancel interview
                 </button>
                 <button
                   className="secondary-button"
@@ -176,7 +176,7 @@ export function InterviewPanel({
                     if (window.confirm("Mark this candidate as a no-show?")) run(() => markNoShow(i.id));
                   }}
                 >
-                  No-show
+                  Mark as no-show
                 </button>
               </div>
             ) : null}
