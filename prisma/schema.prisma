@@ -565,7 +565,9 @@ model EmailLog {
   sentById   String?
   createdAt  DateTime    @default(now())
   sentBy     User?       @relation("EmailSender", fields: [sentById], references: [id], onDelete: SetNull)
+  refKey     String?     @db.VarChar(64)
 
   @@index([createdAt])
   @@index([toEmail])
+  @@index([refKey, status])
 }

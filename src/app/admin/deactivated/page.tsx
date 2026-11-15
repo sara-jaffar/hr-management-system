@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 
 export const instant = false;
 
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+
 export default async function DeactivatedPeoplePage() {
   const actor = await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
 
@@ -63,7 +66,7 @@ export default async function DeactivatedPeoplePage() {
                 <thead>
                   <tr>
                     <th scope="col">Person</th>
-                    <th scope="col">Last role</th>
+                    <th scope="col">Last position</th>
                     <th scope="col">Deactivated</th>
                     <th scope="col">Reason</th>
                     <th scope="col">Reactivate</th>
@@ -72,14 +75,27 @@ export default async function DeactivatedPeoplePage() {
                 <tbody>
                   {people.map((person) => (
                     <tr key={person.id}>
-                      <th scope="row">
-                        {person.user.name}
-                        <br />
-                        <small>{person.user.email}</small>
-                      </th>
-                      <td>{person.position.title} · {person.department.name}</td>
+                      <td>
+                        <div className="employee-cell">
+                          <span className="employee-avatar">{initials(person.user.name)}</span>
+                          <div className="employee-info">
+                            <strong>{person.user.name}</strong>
+                            <small>{person.user.email}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="employee-info">
+                          <strong>{person.position.title}</strong>
+                          <small>{person.department.name}</small>
+                        </div>
+                      </td>
                       <td className="tabular">{person.deletedAt?.toISOString().slice(0, 10)}</td>
-                      <td>{person.user.deactivationReason ?? "-"}</td>
+                      <td>
+                        <span className="reason-truncate" title={person.user.deactivationReason ?? undefined}>
+                          {person.user.deactivationReason ?? "-"}
+                        </span>
+                      </td>
                       <td>
                         <ReactivateEmployeeForm employeeId={person.id} departments={departments} />
                       </td>
@@ -95,6 +111,9 @@ export default async function DeactivatedPeoplePage() {
                   ) : null}
                 </tbody>
               </table>
+            </div>
+            <div className="table-footer">
+              <span><strong>{people.length}</strong> deactivated</span>
             </div>
           </section>
         </div>

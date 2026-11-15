@@ -19,7 +19,7 @@ export default async function AssistantPage() {
             <strong>Assistant</strong>
           </div>
         </header>
-        <div className="page-content workflow-page">
+        <div className="page-content workflow-page assistant-page">
           <div className="workflow-heading">
             <div>
               <p className="eyebrow">AI</p>

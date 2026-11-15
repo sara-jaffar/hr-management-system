@@ -9,12 +9,10 @@ export const instant = false;
 type Props = { searchParams: Promise<{ action?: string }> };
 const ACTIONS = Object.values(AuditAction) as string[];
 
-export default async function AuditLogPage({ searchParams }: Props) {
-  await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
-  const { action } = await searchParams;
-  const filter = action && ACTIONS.includes(action) ? (action as AuditAction) : undefined;
+type Row = Awaited<ReturnType<typeof loadRows>>[number];
 
-  const rows = await prisma.auditLog.findMany({
+function loadRows(filter?: AuditAction) {
+  return prisma.auditLog.findMany({
     where: filter ? { action: filter } : {},
     orderBy: { createdAt: "desc" },
     take: 200,
@@ -23,6 +21,24 @@ export default async function AuditLogPage({ searchParams }: Props) {
       subject: { select: { name: true, email: true } },
     },
   });
+}
+
+// Everything worth reading, gathered into one object for the expandable cell.
+function detailsOf(row: Row): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  if (row.entityType) out.entity = `${row.entityType}:${row.entityId ?? ""}`;
+  if (row.before) out.before = row.before;
+  if (row.after) out.after = row.after;
+  if (row.metadata) out.metadata = row.metadata;
+  if (row.ipAddress) out.ip = row.ipAddress;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export default async function AuditLogPage({ searchParams }: Props) {
+  await requireRole(["SUPER_ADMIN", "HR_ADMIN"]);
+  const { action } = await searchParams;
+  const filter = action && ACTIONS.includes(action) ? (action as AuditAction) : undefined;
+  const rows = await loadRows(filter);
 
   return (
     <main className="app-shell">
@@ -40,48 +56,109 @@ export default async function AuditLogPage({ searchParams }: Props) {
             <div>
               <p className="eyebrow">ADMINISTRATION</p>
               <h1>Audit log</h1>
-              <p className="page-subtitle">Who did what, and when. Showing the latest 200 events.</p>
+              <p className="page-subtitle">Who did what, and when. Times are shown in UTC.</p>
             </div>
           </div>
 
-          <form className="panel" method="get" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <select className="ds-input" name="action" defaultValue={filter ?? ""} aria-label="Filter by action">
-              <option value="">All actions</option>
-              {ACTIONS.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
-            <button className="secondary-button" type="submit">Filter</button>
-            <Link className="cv-link" href={`/admin/audit/export${filter ? `?action=${filter}` : ""}`}>
-              Export CSV
-            </Link>
-          </form>
-
-          <section className="panel" style={{ overflowX: "auto" }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Action</th>
-                  <th>Actor</th>
-                  <th>Subject</th>
-                  <th>Result</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.createdAt.toISOString().replace("T", " ").slice(0, 19)}</td>
-                    <td>{row.action}</td>
-                    <td>{row.actor?.name ?? "System"}</td>
-                    <td>{row.subject?.name ?? "-"}</td>
-                    <td>{row.success ? "OK" : "Failed"}</td>
-                    <td><code>{row.metadata ? JSON.stringify(row.metadata) : ""}</code></td>
-                  </tr>
+          <section className="panel workflow-table-panel">
+            <form className="toolbar-form" method="get">
+              <select className="ds-select" name="action" defaultValue={filter ?? ""} aria-label="Filter by action">
+                <option value="">All actions</option>
+                {ACTIONS.map((a) => (
+                  <option key={a} value={a}>{a.replaceAll("_", " ").toLowerCase()}</option>
                 ))}
-              </tbody>
-            </table>
+              </select>
+              <button className="secondary-button" type="submit">Apply filter</button>
+              {filter ? <Link className="text-link" href="/admin/audit">Clear</Link> : null}
+              <Link
+                className="secondary-button toolbar-end"
+                href={`/admin/audit/export${filter ? `?action=${filter}` : ""}`}
+                prefetch={false}
+              >
+                Export CSV
+              </Link>
+            </form>
+
+            <div className="table-scroll" role="region" aria-label="Audit events" tabIndex={0}>
+              <table className="directory-table audit-table">
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Result</th>
+                    <th scope="col">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => {
+                    const details = detailsOf(row);
+                    const iso = row.createdAt.toISOString();
+                    return (
+                      <tr key={row.id}>
+                        <td>
+                          <div className="employee-info">
+                            <strong className="tabular">{iso.slice(0, 10)}</strong>
+                            <small className="tabular">{iso.slice(11, 19)}</small>
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`audit-action${row.success ? "" : " is-fail"}`}>{row.action}</span>
+                        </td>
+                        <td>
+                          {row.actor ? (
+                            <div className="employee-info">
+                              <strong>{row.actor.name}</strong>
+                              <small>{row.actor.email}</small>
+                            </div>
+                          ) : (
+                            <span className="cv-muted">System</span>
+                          )}
+                        </td>
+                        <td>
+                          {row.subject ? (
+                            <div className="employee-info">
+                              <strong>{row.subject.name}</strong>
+                              <small>{row.subject.email}</small>
+                            </div>
+                          ) : (
+                            <span className="cv-muted">-</span>
+                          )}
+                        </td>
+                        <td>
+                          <span className={`status-pill ${row.success ? "status-active" : "status-rejected"}`}>
+                            <i aria-hidden /> {row.success ? "OK" : "Failed"}
+                          </span>
+                        </td>
+                        <td className="audit-cell-details">
+                          {details ? (
+                            <details className="audit-details">
+                              <summary>View details</summary>
+                              <pre>{JSON.stringify(details, null, 2)}</pre>
+                            </details>
+                          ) : (
+                            <span className="cv-muted">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td className="leave-empty" colSpan={6}>
+                        <strong>No events found</strong>
+                        <span>Try a different filter.</span>
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+            <div className="table-footer">
+              <span>Showing <strong>{rows.length}</strong> of the latest 200 events</span>
+              <span>CSV export includes up to 5,000</span>
+            </div>
           </section>
         </div>
       </section>

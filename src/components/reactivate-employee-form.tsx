@@ -37,52 +37,56 @@ export function ReactivateEmployeeForm({
 
   if (link) {
     return (
-      <div role="status">
+      <div className="reactivate-result" role="status">
         <p>Reactivated. Send this one-time link so they can set a new password:</p>
-        <input className="ds-input" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-        <button className="secondary-button" type="button" onClick={() => router.refresh()}>
-          Done
-        </button>
+        <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Invitation link" />
+        <div>
+          <button className="primary-button btn-sm" type="button" onClick={() => router.refresh()}>
+            Done
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="admin-row-action" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      <select
-        className="ds-select"
-        value={departmentId}
-        onChange={(e) => {
-          setDepartmentId(e.target.value);
-          setPositionId("");
-        }}
-        aria-label="Department"
-      >
-        <option value="">Department</option>
-        {departments.map((d) => (
-          <option key={d.id} value={d.id}>{d.name}</option>
-        ))}
-      </select>
-      <select
-        className="ds-select"
-        value={positionId}
-        onChange={(e) => setPositionId(e.target.value)}
-        disabled={!departmentId}
-        aria-label="Position"
-      >
-        <option value="">Position</option>
-        {positions.map((p) => (
-          <option key={p.id} value={p.id}>{p.title}</option>
-        ))}
-      </select>
-      <button
-        className="secondary-button"
-        type="button"
-        disabled={pending || !departmentId || !positionId}
-        onClick={() => void submit()}
-      >
-        {pending ? "Reactivating..." : "Reactivate"}
-      </button>
+    <div>
+      <div className="reactivate-form">
+        <select
+          className="ds-select"
+          value={departmentId}
+          onChange={(e) => {
+            setDepartmentId(e.target.value);
+            setPositionId("");
+          }}
+          aria-label="Department"
+        >
+          <option value="">Department</option>
+          {departments.map((d) => (
+            <option key={d.id} value={d.id}>{d.name}</option>
+          ))}
+        </select>
+        <select
+          className="ds-select"
+          value={positionId}
+          onChange={(e) => setPositionId(e.target.value)}
+          disabled={!departmentId}
+          aria-label="Position"
+        >
+          <option value="">Position</option>
+          {positions.map((p) => (
+            <option key={p.id} value={p.id}>{p.title}</option>
+          ))}
+        </select>
+        <button
+          className="secondary-button btn-sm"
+          type="button"
+          disabled={pending || !departmentId || !positionId}
+          onClick={() => void submit()}
+        >
+          {pending ? "Reactivating..." : "Reactivate"}
+        </button>
+      </div>
       {error ? <small className="admin-inline-error">{error}</small> : null}
     </div>
   );
