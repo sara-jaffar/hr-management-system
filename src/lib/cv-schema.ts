@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CURRENT_EXTRACTION_VERSION = 2;
+export const CURRENT_EXTRACTION_VERSION = 3;
 export const EVIDENCE_VALUES = ["experience", "project", "education", "listed"] as const;
 export const LEVEL_VALUES = ["beginner", "intermediate", "advanced"] as const;
 export const KIND_VALUES = ["job", "internship", "freelance", "other"] as const;
@@ -77,6 +77,14 @@ const experienceSchema = z
 
 const shortText = z.string().trim().min(1).max(200);
 
+const projectSchema = z
+  .object({
+    name: text(120),
+    description: text(300),
+    technologies: lenientArray(shortText, 15),
+  })
+  .refine((p) => p.name !== null);
+
 export const extractedCvSchema = z.object({
   schemaVersion: z.number().catch(1),
   contact: z
@@ -91,6 +99,7 @@ export const extractedCvSchema = z.object({
   headline: text(160),
   skills: lenientArray(skillSchema, 80),
   experience: lenientArray(experienceSchema, 20),
+  projects: lenientArray(projectSchema, 15),
   totalExperienceYears: z.number().min(0).max(60).catch(0),
   education: lenientArray(shortText, 10),
   languages: lenientArray(shortText, 10),
@@ -110,6 +119,7 @@ const EMPTY_CV: ExtractedCv = {
   headline: null,
   skills: [],
   experience: [],
+  projects: [],
   totalExperienceYears: 0,
   education: [],
   languages: [],

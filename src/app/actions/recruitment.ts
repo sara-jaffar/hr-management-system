@@ -11,6 +11,9 @@ import { StageError } from "@/lib/recruitment-stages";
 import { moveStage } from "@/lib/recruitment-workflow";
 import { asStrings, scoreMatch } from "@/lib/score";
 import { skillId } from "@/lib/skills";
+import { AuditAction } from "@/generated/prisma/enums";
+import { audit } from "@/lib/audit";
+import { candidateText, embedText } from "@/lib/embeddings";
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -32,6 +35,16 @@ function failure(err: unknown): { ok: false; message: string } {
   }
   console.error("[recruitment]", err);
   return { ok: false, message: "Something went wrong. Please try again." };
+}
+
+// Embeddings are a bonus: a failure here must never fail the CV upload.
+async function safeEmbedding(cv: ExtractedCv): Promise<number[] | undefined> {
+  try {
+    return (await embedText(candidateText(cv))) ?? undefined;
+  } catch (err) {
+    console.error("[embedding]", err);
+    return undefined;
+  }
 }
 
 function parseSkills(raw: FormDataEntryValue | null): string[] {
@@ -433,16 +446,28 @@ export async function rescoreAll(): Promise<ActionResult<{ jobs: number }>> {
 // Re-reads the stored PDF with Gemini. Costs one request.
 export async function reanalyzeCandidate(candidateId: string): Promise<ActionResult<null>> {
   try {
-    await requirePermission("recruitment:manage");
+    const session = await requirePermission("recruitment:manage");
     const file = await prisma.candidateFile.findUnique({ where: { candidateId }, select: { data: true } });
     if (!file) return { ok: false, message: "No stored file for this candidate. Upload the CV again." };
 
     const extracted = await extractCv(Buffer.from(file.data));
+    const embedding = await safeEmbedding(extracted);
     await prisma.candidate.update({
       where: { id: candidateId },
-      data: { extracted: JSON.parse(JSON.stringify(extracted)), summary: extracted.summary },
+      data: {
+        extracted: JSON.parse(JSON.stringify(extracted)),
+        summary: extracted.summary,
+        ...(embedding ? { embedding } : {}),
+      },
     });
     await matchCandidateToJobs(candidateId, extracted);
+    await audit({
+      action: AuditAction.CV_ANALYZED,
+      actorId: session.user.id,
+      entityType: "Candidate",
+      entityId: candidateId,
+      metadata: { reanalyzed: true },
+    });
 
     revalidatePath("/recruitment", "layout");
     return { ok: true, data: null };
@@ -483,7 +508,12 @@ export async function analyzeCv(formData: FormData): Promise<
       }
 
       const extracted = await extractCv(buffer);
-      const data = { extracted: JSON.parse(JSON.stringify(extracted)), summary: extracted.summary };
+      const embedding = await safeEmbedding(extracted);
+      const data = {
+        extracted: JSON.parse(JSON.stringify(extracted)),
+        summary: extracted.summary,
+        ...(embedding ? { embedding } : {}),
+      };
       if (existing) {
         candidate = await prisma.candidate.update({ where: { id: existing.id }, data });
       } else {
@@ -491,6 +521,12 @@ export async function analyzeCv(formData: FormData): Promise<
         candidate = await prisma.candidate.create({ data: { ...data, fileHash, fileName, uploadedById: session.user.id } });
       }
       cv = extracted;
+      await audit({
+        action: AuditAction.CV_ANALYZED,
+        actorId: session.user.id,
+        entityType: "Candidate",
+        entityId: candidate.id,
+      });
     }
     if (!candidate || !cv) throw new Error("Candidate record missing after analysis");
 
