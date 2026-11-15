@@ -122,10 +122,10 @@ model User {
   interviews          Interview[]      @relation("InterviewInterviewer")
   hires               JobMatch[]       @relation("JobMatchHire")
   proposedSlots       InterviewSlot[]  @relation("SlotProposer")
-  deactivatedAt      DateTime?
-  deactivatedById    String?
-  deactivationReason String?   @db.VarChar(500)
-  sentEmails         EmailLog[] @relation("EmailSender")
+  deactivatedAt       DateTime?
+  deactivatedById     String?
+  deactivationReason  String?          @db.VarChar(500)
+  sentEmails          EmailLog[]       @relation("EmailSender")
 }
 
 model Session {
@@ -192,17 +192,17 @@ model AuthToken {
 }
 
 model AuditLog {
-  id        String      @id @default(cuid())
-  action    AuditAction
-  success   Boolean
-  actorId   String?
-  subjectId String?
-  ipAddress String?
-  userAgent String?
-  metadata  Json?
-  createdAt DateTime    @default(now())
-  actor     User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
-  subject   User?       @relation("AuditSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  id         String      @id @default(cuid())
+  action     AuditAction
+  success    Boolean
+  actorId    String?
+  subjectId  String?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  subject    User?       @relation("AuditSubject", fields: [subjectId], references: [id], onDelete: SetNull)
   entityType String?
   entityId   String?
   before     Json?
@@ -389,7 +389,7 @@ model Candidate {
   createdAt    DateTime       @default(now())
   matches      JobMatch[]
   file         CandidateFile?
-  embedding Json?
+  embedding    Json?
 }
 
 model CandidateFile {
