@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Clock3,
   LayoutDashboard,
+  ScrollText,
   User,
   UserCheck,
   Users,
@@ -34,6 +35,7 @@ type AppSidebarProps = {
     | "job-requests"
     | "review"
     | "interviews"
+    | "audit"
     | "profile";
 };
 
@@ -55,6 +57,7 @@ const navigation: readonly {
   { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "job-requests", permission: "recruitment:request" },
   { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review" },
   { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview" },
+  { label: "Audit log", icon: ScrollText, href: "/admin/audit", page: "audit", permission: "audit:view" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
