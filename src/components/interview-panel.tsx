@@ -102,7 +102,7 @@ export function InterviewPanel({
       mode: i.mode,
       locationOrLink: i.locationOrLink,
     });
-    return <EmailDraftBox to={candidateEmail} subject={draft.subject} body={draft.body} />;
+    return <EmailDraftBox to={candidateEmail} subject={draft.subject} body={draft.body} template="interview" />;
   }
 
   function cancel(i: InterviewItem, reason: string) {
