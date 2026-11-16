@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   description: "A clear view of your people, attendance, and upcoming team moments.",
 };
 
+export const instant = false;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = parseTheme((await cookies()).get("theme")?.value);
   return (
