@@ -52,6 +52,7 @@ enum AuditAction {
   CV_ANALYZED
   AI_ASSISTANT_QUERY
   SEARCH_PERFORMED
+  PROFILE_VIEWED
 }
 
 enum AttendanceStatus {
