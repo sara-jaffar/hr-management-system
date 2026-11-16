@@ -44,7 +44,7 @@ export function ReactivateEmployeeForm({
         <p>Reactivated. Send this one-time link so they can set a new password:</p>
         <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Invitation link" />
         <div>
-          <button className="primary-button btn-sm" type="button" onClick={() => router.refresh()}>
+          <button className="primary-button btn-sm" type="button" onClick={() => router.push("/admin/deactivated")}>
             Done
           </button>
         </div>
