@@ -41,6 +41,7 @@ export const PERMISSIONS = [
   "recruitment:interview",
   "recruitment:review",
   "audit:view",
+  "email:view",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -53,6 +54,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "admin:invite",
     "admin:reset-password",
     "audit:view",
+    "email:view",
   ],
   HR_ADMIN: [
     "dashboard:view",
@@ -82,6 +84,7 @@ export const permissionsByRole: Record<UserRole, readonly Permission[]> = {
     "admin:reset-password",
     "profile:edit-own",
     "profile:view-all",
+    "email:view",
   ],
   MANAGER: [
     "dashboard:view",

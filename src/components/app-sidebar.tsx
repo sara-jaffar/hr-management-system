@@ -44,6 +44,7 @@ type AppSidebarProps = {
     | "review"
     | "interviews"
     | "audit"
+    | "emails"
     | "deactivated"
     | "search"
     | "assistant"
@@ -71,6 +72,7 @@ const navigation: readonly {
   { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review" },
   { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview" },
   { label: "Audit log", icon: ScrollText, href: "/admin/audit", page: "audit", permission: "audit:view" },
+  { label: "Emails", icon: ScrollText, href: "/admin/emails", page: "emails", permission: "email:view" },
   { label: "Assistant", icon: Bot, href: "/assistant", page: "assistant", permission: "workspace:view" },
 ];
 
