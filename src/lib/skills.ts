@@ -80,3 +80,5 @@ const CANONICAL = new Set([
   ...Object.values(IMPLIES).flatMap((pairs) => pairs.map(([target]) => target)),
   "aws", "css", "ios", "redis", "express", "kubernetes", "nextjs", "nodejs", "nestjs", "sass",
 ]);
+
+export const KNOWN_SKILL_IDS = new Set(CANONICAL);

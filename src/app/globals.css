@@ -1654,6 +1654,8 @@ a.secondary-button { text-decoration: none; }
 .search-panel { display: grid; gap: 16px; margin-bottom: 20px; padding: 22px; }
 .search-form { display: flex; flex-wrap: wrap; gap: 10px; }
 .search-form .ds-input { flex: 1 1 320px; width: auto; }
+.search-filters { display: grid; grid-template-columns: 150px 180px minmax(240px, 1fr); align-items: end; gap: 14px; }
+.search-filters .skill-field { min-width: 0; }
 .search-suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .search-suggestions > span { color: var(--ds-ink-3); font-size: 13px; }
 .search-status { color: var(--ds-ink-2); font-size: 13px; font-weight: 600; }
@@ -1668,6 +1670,10 @@ a.secondary-button { text-decoration: none; }
   display: -webkit-box; margin-top: 6px; overflow: hidden; color: var(--ds-ink-2);
   font-size: 14px; line-height: 1.6; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
 }
+.search-match-reason { color: var(--ds-accent) !important; font-size: 13px !important; font-weight: 650; }
+.search-hit-meta, .search-hit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
+.search-hit-meta > span:first-child { color: var(--ds-ink-3); font-size: 12px; }
+.search-hit-actions { gap: 14px; }
 .similarity { display: grid; justify-items: end; gap: 6px; }
 .similarity strong { font: 700 22px/1 var(--ds-font-display); font-variant-numeric: tabular-nums; }
 .similarity small { color: var(--ds-ink-3); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -1706,6 +1712,7 @@ a.secondary-button { text-decoration: none; }
 .chat-note { color: var(--ds-ink-3); font-size: 12px; }
 
 @media (max-width: 720px) {
+  .search-filters { grid-template-columns: 1fr; }
   .search-hit { grid-template-columns: 1fr; }
   .similarity { justify-items: start; }
   .chat-msg { max-width: 94%; }
