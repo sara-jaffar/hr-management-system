@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import "./globals.css";
+import { parseTheme } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Peoplewise | HR workspace",
   description: "A clear view of your people, attendance, and upcoming team moments.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const theme = parseTheme((await cookies()).get("theme")?.value);
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" data-theme={theme}>
       <body>{children}</body>
     </html>
   );
