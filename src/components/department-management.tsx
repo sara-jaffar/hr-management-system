@@ -59,7 +59,11 @@ export function DepartmentManagement({ departments, managers }: Props) {
     return departments.filter((d) => {
       if (filter === "no-manager" && d.manager) return false;
       if (!q) return true;
-      return d.name.toLowerCase().includes(q) || (d.manager?.user.name.toLowerCase().includes(q) ?? false);
+      return (
+        d.name.toLowerCase().includes(q) ||
+        (d.description?.toLowerCase().includes(q) ?? false) ||
+        (d.manager?.user.name.toLowerCase().includes(q) ?? false)
+      );
     });
   }, [departments, query, filter]);
 
@@ -118,7 +122,7 @@ export function DepartmentManagement({ departments, managers }: Props) {
               aria-label="Search departments"
               className="ds-input"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name or manager"
+              placeholder="Search name, description or manager"
               type="search"
               value={query}
             />

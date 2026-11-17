@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Clipboard, RotateCcw, Sparkles } from "lucide-react";
 import { askAssistant } from "@/app/actions/assistant";
 
 type Turn = { role: "user" | "model"; text: string };
@@ -11,6 +12,94 @@ const SUGGESTIONS = [
   "Headcount by department",
   "Which jobs are open?",
 ];
+
+function AssistantReply({ text }: { text: string }) {
+  const blocks = text.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
+
+  function renderInline(value: string): ReactNode[] {
+    return value
+      .split(/(\*\*[^*\n]+?\*\*|\*[^*\n]+?\*|`[^`\n]+?`)/g)
+      .map((part, index) => {
+        if (part.startsWith("**") && part.endsWith("**")) {
+          return <strong key={index}>{part.slice(2, -2)}</strong>;
+        }
+        if (part.startsWith("*") && part.endsWith("*")) {
+          return <em key={index}>{part.slice(1, -1)}</em>;
+        }
+        if (part.startsWith("`") && part.endsWith("`")) {
+          return <code key={index}>{part.slice(1, -1)}</code>;
+        }
+        return <Fragment key={index}>{part}</Fragment>;
+      });
+  }
+
+  return (
+    <div className="chat-reply">
+      {blocks.map((block, index) => {
+        const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+        const content: ReactNode[] = [];
+        let lineIndex = 0;
+
+        while (lineIndex < lines.length) {
+          if (/^[-*]\s+/.test(lines[lineIndex])) {
+            const items: string[] = [];
+            while (lineIndex < lines.length && /^[-*]\s+/.test(lines[lineIndex])) {
+              items.push(lines[lineIndex].replace(/^[-*]\s+/, ""));
+              lineIndex++;
+            }
+            content.push(
+              <ul key={`${index}-list-${lineIndex}`}>
+                {items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>)}
+              </ul>,
+            );
+            continue;
+          }
+
+          const paragraph: string[] = [];
+          while (lineIndex < lines.length && !/^[-*]\s+/.test(lines[lineIndex])) {
+            paragraph.push(lines[lineIndex]);
+            lineIndex++;
+          }
+          content.push(
+            <p key={`${index}-paragraph-${lineIndex}`}>
+              {paragraph.map((line, paragraphIndex) => (
+                <Fragment key={paragraphIndex}>
+                  {paragraphIndex > 0 ? <br /> : null}
+                  {renderInline(line)}
+                </Fragment>
+              ))}
+            </p>,
+          );
+        }
+
+        return <Fragment key={index}>{content}</Fragment>;
+      })}
+    </div>
+  );
+}
+
+function CopyReplyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setFailed(false);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <button className="chat-copy" type="button" onClick={() => void copy()} aria-label={failed ? "Copy failed" : "Copy answer"}>
+      {copied ? <Check size={14} aria-hidden /> : <Clipboard size={14} aria-hidden />}
+      <span>{failed ? "Copy failed" : copied ? "Copied" : "Copy"}</span>
+    </button>
+  );
+}
 
 export function AssistantChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -41,6 +130,19 @@ export function AssistantChat() {
 
   return (
     <section className="panel chat-panel" aria-label="HR assistant">
+      <header className="chat-header">
+        <div className="chat-avatar" aria-hidden><Sparkles size={18} /></div>
+        <div>
+          <strong>HR assistant</strong>
+          <span>Secure answers from your permitted HR data</span>
+        </div>
+        {turns.length > 0 ? (
+          <button className="chat-clear" type="button" onClick={() => { setTurns([]); setError(null); }} title="Start a new conversation">
+            <RotateCcw size={14} aria-hidden />
+            New chat
+          </button>
+        ) : null}
+      </header>
       <div className="chat-log" ref={log} aria-live="polite">
         {turns.length === 0 ? (
           <div className="chat-empty">
@@ -52,7 +154,10 @@ export function AssistantChat() {
         {turns.map((turn, i) => (
           <div key={i} className={`chat-msg ${turn.role === "user" ? "is-user" : "is-model"}`}>
             <span className="chat-who">{turn.role === "user" ? "You" : "Assistant"}</span>
-            <div className="chat-bubble">{turn.text}</div>
+            <div className="chat-bubble">
+              {turn.role === "model" ? <AssistantReply text={turn.text} /> : turn.text}
+              {turn.role === "model" ? <CopyReplyButton text={turn.text} /> : null}
+            </div>
           </div>
         ))}
 

@@ -26,7 +26,7 @@ export function DepartmentEditForm({ department, managers }: Props) {
       await updateDepartment({
         id: department.id,
         name: department.name,
-        description: department.description,
+        description: String(form.get("description") ?? "").trim() || null,
         managerId: String(form.get("managerId") ?? "") || null,
       });
       setIsEditing(false);
@@ -42,9 +42,10 @@ export function DepartmentEditForm({ department, managers }: Props) {
     <div className="manager-edit-control">
       {isEditing ? (
         <form className="manager-edit-panel" onSubmit={save}>
-          <div className="manager-edit-panel-heading"><div><strong>Change department manager</strong><span>All active employees will report to the selected manager.</span></div><button aria-label="Close manager editor" className="icon-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">×</button></div>
+          <div className="manager-edit-panel-heading"><div><strong>Edit department</strong><span>Update the department details and manager assignment.</span></div><button aria-label="Close department editor" className="icon-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">×</button></div>
+          <label className="auth-field">Description<textarea defaultValue={department.description ?? ""} maxLength={500} name="description" rows={3} /></label>
           <label className="auth-field">Department manager<select defaultValue={department.managerId ?? ""} name="managerId"><option value="">No manager assigned</option>{managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.label}</option>)}</select></label>
-          <div className="manager-edit-actions"><button className="auth-submit" disabled={pending} type="submit">{pending ? "Saving..." : "Save manager"}</button><button className="secondary-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">Cancel</button></div>
+          <div className="manager-edit-actions"><button className="auth-submit" disabled={pending} type="submit">{pending ? "Saving..." : "Save department"}</button><button className="secondary-button" disabled={pending} onClick={() => setIsEditing(false)} type="button">Cancel</button></div>
           {error ? <p className="auth-form-error" role="alert">{error}</p> : null}
         </form>
       ) : (

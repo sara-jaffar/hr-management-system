@@ -8,7 +8,7 @@ import {
   type SearchCandidate,
 } from "@/lib/candidate-search";
 
-const FILTERS = { minYears: 0, requiredSkills: [], stage: null } as const;
+const FILTERS = { minYears: 0, requiredSkills: [], stage: null };
 
 function candidate(id: string, embedding: number[] | null): SearchCandidate {
   return {

@@ -22,12 +22,11 @@ import {
   Users,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account-actions";
+import { useTheme } from "@/components/theme-context";
 import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
 import { getLeaveInboxCount } from "@/app/actions/leave";
 import { getRecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
-import { setTheme } from "@/app/actions/theme";
-import type { Theme } from "@/lib/theme";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
@@ -95,11 +94,7 @@ function roleLabel(role: string | null): string | null {
 }
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof document === "undefined") return "system";
-    const current = document.documentElement.dataset.theme;
-    return current === "light" || current === "dark" || current === "system" ? current : "system";
-  });
+  const { theme, changeTheme } = useTheme();
   const [leaveCount, setLeaveCount] = useState(0);
   const [recruitmentCounts, setRecruitmentCounts] = useState({ candidates: 0, interviews: 0 });
   const { data: session } = authClient.useSession();
@@ -108,17 +103,6 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
   const roleText = roleLabel(role);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-  async function changeTheme(next: Theme) {
-    const previous = theme;
-    setThemeState(next);
-    const result = await setTheme(next);
-    if (!result.ok) {
-      setThemeState(previous);
-    }
-  }
   useEffect(() => {
     let active = true;
     void getLeaveInboxCount().then((result) => {
