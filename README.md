@@ -57,8 +57,6 @@ The application is designed for internal HR teams and managers. Access to pages 
 
 ## Screenshots
 
-Add screenshots to the repository and replace the placeholders below with their paths:
-
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ![Employee directory](docs/screenshots/employees.png)
@@ -169,15 +167,4 @@ Server actions enforce permissions before changing or returning protected data. 
 
 The exact permissions are defined in `src/lib/permissions.ts`; a user's role does not automatically grant access to every route.
 
-## Security notes
 
-- Never commit `.env` or any file containing database credentials, authentication secrets, or API keys.
-- Use a unique `BETTER_AUTH_SECRET` in every environment.
-- Use a restricted database user for the application.
-- Keep production CVs and employee records in protected infrastructure.
-- Review audit logs regularly.
-- Configure an email provider before using invitations or password-reset flows in production.
-
-## License
-
-No license has been published for this project yet. Add a license before distributing it outside the owning organization.
