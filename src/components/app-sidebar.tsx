@@ -2,21 +2,19 @@
 
 import Link from "next/link";
 import {
-  ArrowRight,
   Bot,
   Briefcase,
   Building2,
   CalendarCheck,
-  CalendarDays,
-  ChevronDown,
-  CircleHelp,
   ClipboardList,
   Clock3,
   LayoutDashboard,
+  Mail,
   Moon,
   Monitor,
-  ScrollText,
-  Search,
+  Plane,
+  ShieldCheck,
+  Sparkles,
   Sun,
   User,
   UserCheck,
@@ -51,30 +49,50 @@ type AppSidebarProps = {
     | "profile";
 };
 
+type NavGroup = "workspace" | "people" | "recruitment" | "admin";
+
+const GROUPS: readonly { key: NavGroup; label: string }[] = [
+  { key: "workspace", label: "Workspace" },
+  { key: "people", label: "People & time" },
+  { key: "recruitment", label: "Recruitment" },
+  { key: "admin", label: "Administration" },
+];
+
 const navigation: readonly {
   label: string;
   icon: typeof LayoutDashboard;
   href: string;
   page?: AppSidebarProps["activePage"];
   permission: Permission;
-  count?: string;
+  group: NavGroup;
 }[] = [
-  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view" },
-  { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own" },
-  { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all" },
-  { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update" },
-  { label: "Deactivated", icon: UserX, href: "/admin/deactivated", page: "deactivated", permission: "employee:deactivate" },
-  { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all" },
-  { label: "Leave", icon: CalendarDays, href: "/leave", page: "leave", permission: "leave:view-own" },
-  { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view" },
-  { label: "Smart search", icon: Search, href: "/recruitment/search", page: "search", permission: "recruitment:view" },
-  { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "job-requests", permission: "recruitment:request" },
-  { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review" },
-  { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview" },
-  { label: "Audit log", icon: ScrollText, href: "/admin/audit", page: "audit", permission: "audit:view" },
-  { label: "Emails", icon: ScrollText, href: "/admin/emails", page: "emails", permission: "email:view" },
-  { label: "Assistant", icon: Bot, href: "/assistant", page: "assistant", permission: "workspace:view" },
+  { label: "Overview", icon: LayoutDashboard, href: "/", page: "overview", permission: "dashboard:view", group: "workspace" },
+  { label: "My profile", icon: User, href: "/profile", page: "profile", permission: "profile:edit-own", group: "workspace" },
+  { label: "Assistant", icon: Bot, href: "/assistant", page: "assistant", permission: "workspace:view", group: "workspace" },
+
+  { label: "People", icon: Users, href: "/employees", page: "employees", permission: "employee:view-all", group: "people" },
+  { label: "Departments", icon: Building2, href: "/admin/departments", page: "departments", permission: "employee:update", group: "people" },
+  { label: "Attendance", icon: Clock3, href: "/attendance", page: "attendance", permission: "attendance:view-all", group: "people" },
+  { label: "Leave", icon: Plane, href: "/leave", page: "leave", permission: "leave:view-own", group: "people" },
+  { label: "Deactivated", icon: UserX, href: "/admin/deactivated", page: "deactivated", permission: "employee:deactivate", group: "people" },
+
+  { label: "Jobs", icon: Briefcase, href: "/recruitment", page: "recruitment", permission: "recruitment:view", group: "recruitment" },
+  { label: "Smart search", icon: Sparkles, href: "/recruitment/search", page: "search", permission: "recruitment:view", group: "recruitment" },
+  { label: "Job requests", icon: ClipboardList, href: "/recruitment/requests", page: "job-requests", permission: "recruitment:request", group: "recruitment" },
+  { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review", group: "recruitment" },
+  { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview", group: "recruitment" },
+
+  { label: "Audit log", icon: ShieldCheck, href: "/admin/audit", page: "audit", permission: "audit:view", group: "admin" },
+  { label: "Emails", icon: Mail, href: "/admin/emails", page: "emails", permission: "email:view", group: "admin" },
 ];
+
+function roleLabel(role: string | null): string | null {
+  if (!role) return null;
+  return role
+    .split("_")
+    .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+    .join(" ");
+}
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
   const [theme, setThemeState] = useState<Theme>(() => {
@@ -88,6 +106,8 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
   const roleValue =
     session?.user && "role" in session.user ? session.user.role : null;
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
+  const roleText = roleLabel(role);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -122,6 +142,7 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
       active = false;
     };
   }, [role]);
+
   const visibleNavigation = role
     ? navigation
         .filter(({ permission }) => hasPermission(role, permission))
@@ -134,6 +155,11 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
               : item,
         )
     : [];
+
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    items: visibleNavigation.filter((item) => item.group === group.key),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <aside className="sidebar">
@@ -148,55 +174,51 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
         <span className="workspace-avatar">P</span>
         <span className="workspace-copy">
           <strong>Peoplewise</strong>
-          <small>{role?.replace("_", " ") ?? "Workspace"}</small>
+          <small>{roleText ?? "Workspace"}</small>
         </span>
-        <ChevronDown size={16} />
       </div>
 
       <nav className="side-nav" aria-label="Main navigation">
-        <p className="nav-label">WORKSPACE</p>
-        {visibleNavigation.map(({ label, icon: Icon, href, page }) => (
-          <Link
-            aria-label={label}
-            aria-current={page === activePage ? "page" : undefined}
-            className={`nav-item${page === activePage ? " active" : ""}`}
-            href={href}
-            key={label}
-            title={label}
-          >
-            <Icon size={18} strokeWidth={1.8} />
-            <span>{label}</span>
-            {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
-            {label === "Candidates" && recruitmentCounts.candidates > 0 ? (
-              <span className="nav-count" aria-label={`${recruitmentCounts.candidates} candidate${recruitmentCounts.candidates === 1 ? "" : "s"} need attention`}>
-                {recruitmentCounts.candidates}
-              </span>
-            ) : null}
-            {label === "My interviews" && recruitmentCounts.interviews > 0 ? (
-              <span className="nav-count" aria-label={`${recruitmentCounts.interviews} interview${recruitmentCounts.interviews === 1 ? "" : "s"} need feedback`}>
-                {recruitmentCounts.interviews}
-              </span>
-            ) : null}
-          </Link>
+        {groups.map((group) => (
+          <div className="nav-group" key={group.key}>
+            <p className="nav-label">{group.label}</p>
+            {group.items.map(({ label, icon: Icon, href, page }) => (
+              <Link
+                aria-label={label}
+                aria-current={page === activePage ? "page" : undefined}
+                className={`nav-item${page === activePage ? " active" : ""}`}
+                href={href}
+                key={label}
+                title={label}
+              >
+                <Icon size={18} strokeWidth={1.8} />
+                <span>{label}</span>
+                {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
+                {label === "Candidates" && recruitmentCounts.candidates > 0 ? (
+                  <span className="nav-count" aria-label={`${recruitmentCounts.candidates} candidate${recruitmentCounts.candidates === 1 ? "" : "s"} need attention`}>
+                    {recruitmentCounts.candidates}
+                  </span>
+                ) : null}
+                {label === "My interviews" && recruitmentCounts.interviews > 0 ? (
+                  <span className="nav-count" aria-label={`${recruitmentCounts.interviews} interview${recruitmentCounts.interviews === 1 ? "" : "s"} need feedback`}>
+                    {recruitmentCounts.interviews}
+                  </span>
+                ) : null}
+              </Link>
+            ))}
+          </div>
         ))}
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="help-card">
-          <div className="help-icon"><CircleHelp size={17} /></div>
-          <strong>Need a hand?</strong>
-          <p>Visit our help center to get started.</p>
-          <a href="mailto:support@peoplewise.example">Get support <ArrowRight size={14} /></a>
-        </div>
         <div className="profile-button">
           <span className="profile-avatar">{session?.user.name?.slice(0, 2).toUpperCase() ?? "PW"}</span>
           <span className="profile-copy">
             <strong>{session?.user.name ?? "Workspace user"}</strong>
-            <small>{role?.replace("_", " ") ?? "Account"}</small>
+            <small>{roleText ?? "Account"}</small>
           </span>
-          <ChevronDown size={16} />
         </div>
-        <div className="theme-actions" aria-label="Theme">
+        <div className="theme-actions" role="group" aria-label="Theme">
           {(["light", "dark", "system"] as const).map((option) => {
             const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
             return (
