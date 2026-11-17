@@ -67,6 +67,8 @@ Add screenshots to the repository and replace the placeholders below with their 
 
 ![HR assistant](docs/screenshots/assistant.png)
 
+![Smart Search](docs/screenshots/search.png)
+
 ## Technology
 
 - Next.js 16 App Router
