@@ -8,7 +8,7 @@ export type SearchMatch = {
   stage: string;
 };
 
-export type SearchStage = "SUGGESTED" | "SHORTLISTED" | "INTERVIEWING" | "OFFERED" | "HIRED";
+export type SearchStage = "SUGGESTED" | "SHORTLISTED" | "INTERVIEWING" | "OFFERED" | "HIRED" | "REJECTED" | "WITHDRAWN";
 
 export type SearchCandidate = {
   id: string;
@@ -26,12 +26,21 @@ export type SearchFilters = {
 };
 
 export type RankedCandidate = SearchCandidate & {
-  similarity: number;
+  similarity: number; // final relevance % shown in the UI (same value used for ranking)
+  semantic: number; // calibrated semantic %, for the breakdown
   matchedSkills: string[];
-  score: number;
+  skillsTotal: number; // number of skills detected in the query
+  score: number; // 0..1
   reason: string;
   staleEmbedding: boolean;
 };
+
+// Typical cosine for gemini-embedding-001 (query vs document): unrelated text sits
+// near the floor, a strong match near the ceiling. Tune with real data.
+export const SIM_FLOOR = 0.45;
+export const SIM_CEIL = 0.85;
+const SEMANTIC_WEIGHT = 0.7;
+const SKILL_WEIGHT = 0.3;
 
 const WORDS = /[\p{L}\p{N}+#.-]+/gu;
 
@@ -51,8 +60,9 @@ function candidateSkillIds(profile: ExtractedCv): Set<string> {
   return new Set(profile.skills.map((skill) => skillId(skill.name)));
 }
 
-function normaliseSimilarity(value: number): number {
-  return Math.max(0, Math.min(1, (value + 1) / 2));
+export function calibrateSimilarity(cos: number): number {
+  const t = (cos - SIM_FLOOR) / (SIM_CEIL - SIM_FLOOR);
+  return Math.max(0, Math.min(1, t));
 }
 
 export function rankCandidates(
@@ -61,29 +71,51 @@ export function rankCandidates(
   candidates: SearchCandidate[],
   filters: SearchFilters,
 ): RankedCandidate[] {
-  const querySkills = [...new Set([...extractQuerySkills(query), ...filters.requiredSkills.map(skillId)])];
+  const requiredIds = filters.requiredSkills.map(skillId);
+  const querySkills = [...new Set([...extractQuerySkills(query), ...requiredIds])];
+
   return candidates
-    .filter((candidate) => candidate.profile.totalExperienceYears >= filters.minYears)
-    .filter((candidate) => filters.requiredSkills.map(skillId).every((required) => candidateSkillIds(candidate.profile).has(required)))
-    .filter((candidate) => !filters.stage || candidate.matches.some((match) => match.stage === filters.stage))
-    .flatMap((candidate) => {
-      const skills = candidateSkillIds(candidate.profile);
-      const matchedSkills = querySkills.filter((skill) => skills.has(skill));
-      const similarity = normaliseSimilarity(candidate.embedding ? cosine(vector, candidate.embedding) : 0);
-      const skillSignal = querySkills.length === 0 ? 0 : matchedSkills.length / querySkills.length;
-      const score = similarity * 0.75 + skillSignal * 0.25;
+    .filter((c) => c.profile.totalExperienceYears >= filters.minYears)
+    .filter((c) => {
+      const have = candidateSkillIds(c.profile);
+      return requiredIds.every((r) => have.has(r));
+    })
+    .filter((c) => !filters.stage || c.matches.some((m) => m.stage === filters.stage))
+    .map((candidate) => {
+      const have = candidateSkillIds(candidate.profile);
+      const matchedSkills = querySkills.filter((s) => have.has(s));
+      const semantic = candidate.embedding ? calibrateSimilarity(cosine(vector, candidate.embedding)) : 0;
+
+      // Only blend in skills when the query names some, so a perfect
+      // semantic match isn't capped below 100%.
+      const score =
+        querySkills.length === 0
+          ? semantic
+          : semantic * SEMANTIC_WEIGHT + (matchedSkills.length / querySkills.length) * SKILL_WEIGHT;
+
+      const years = candidate.profile.totalExperienceYears;
       const reason =
         matchedSkills.length > 0
-          ? `Matches ${matchedSkills.join(", ")}${candidate.profile.totalExperienceYears > 0 ? ` with ${candidate.profile.totalExperienceYears} years of experience` : ""}.`
+          ? `Matches ${matchedSkills.join(", ")}${years > 0 ? ` with ${years} years of experience` : ""}.`
           : "Semantic match based on the candidate's experience and profile.";
-      return [{ ...candidate, similarity: Math.round(similarity * 100), matchedSkills, score, reason, staleEmbedding: candidate.profile.schemaVersion < CURRENT_EXTRACTION_VERSION }];
+
+      return {
+        ...candidate,
+        similarity: Math.round(score * 100),
+        semantic: Math.round(semantic * 100),
+        matchedSkills,
+        skillsTotal: querySkills.length,
+        score,
+        reason,
+        staleEmbedding: candidate.profile.schemaVersion < CURRENT_EXTRACTION_VERSION,
+      };
     })
     .sort((a, b) => b.score - a.score || a.fileName.localeCompare(b.fileName) || a.id.localeCompare(b.id));
 }
 
 export function cosine(a: number[], b: number[]): number {
+  if (a.length !== b.length) return 0; // different model/dimensions: not comparable
   let sum = 0;
-  const length = Math.min(a.length, b.length);
-  for (let index = 0; index < length; index++) sum += a[index] * b[index];
+  for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
   return sum;
 }
