@@ -13,8 +13,11 @@ import {
   ClipboardList,
   Clock3,
   LayoutDashboard,
+  Moon,
+  Monitor,
   ScrollText,
   Search,
+  Sun,
   User,
   UserCheck,
   UserX,
@@ -25,6 +28,8 @@ import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
 import { getLeaveInboxCount } from "@/app/actions/leave";
 import { getRecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
+import { setTheme } from "@/app/actions/theme";
+import type { Theme } from "@/lib/theme";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
@@ -39,6 +44,7 @@ type AppSidebarProps = {
     | "review"
     | "interviews"
     | "audit"
+    | "emails"
     | "deactivated"
     | "search"
     | "assistant"
@@ -66,16 +72,33 @@ const navigation: readonly {
   { label: "Candidates", icon: UserCheck, href: "/recruitment/review", page: "review", permission: "recruitment:review" },
   { label: "My interviews", icon: CalendarCheck, href: "/recruitment/interviews", page: "interviews", permission: "recruitment:interview" },
   { label: "Audit log", icon: ScrollText, href: "/admin/audit", page: "audit", permission: "audit:view" },
+  { label: "Emails", icon: ScrollText, href: "/admin/emails", page: "emails", permission: "email:view" },
   { label: "Assistant", icon: Bot, href: "/assistant", page: "assistant", permission: "workspace:view" },
 ];
 
 export function AppSidebar({ activePage }: AppSidebarProps) {
+  const [theme, setThemeState] = useState<Theme>(() => {
+    if (typeof document === "undefined") return "system";
+    const current = document.documentElement.dataset.theme;
+    return current === "light" || current === "dark" || current === "system" ? current : "system";
+  });
   const [leaveCount, setLeaveCount] = useState(0);
   const [recruitmentCounts, setRecruitmentCounts] = useState({ candidates: 0, interviews: 0 });
   const { data: session } = authClient.useSession();
   const roleValue =
     session?.user && "role" in session.user ? session.user.role : null;
   const role = typeof roleValue === "string" && isUserRole(roleValue) ? roleValue : null;
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  async function changeTheme(next: Theme) {
+    const previous = theme;
+    setThemeState(next);
+    const result = await setTheme(next);
+    if (!result.ok) {
+      setThemeState(previous);
+    }
+  }
   useEffect(() => {
     let active = true;
     void getLeaveInboxCount().then((result) => {
@@ -172,6 +195,23 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
             <small>{role?.replace("_", " ") ?? "Account"}</small>
           </span>
           <ChevronDown size={16} />
+        </div>
+        <div className="theme-actions" aria-label="Theme">
+          {(["light", "dark", "system"] as const).map((option) => {
+            const Icon = option === "light" ? Sun : option === "dark" ? Moon : Monitor;
+            return (
+              <button
+                aria-label={`Use ${option} theme`}
+                aria-pressed={theme === option}
+                className="theme-button"
+                key={option}
+                onClick={() => void changeTheme(option)}
+                type="button"
+              >
+                <Icon size={15} />
+              </button>
+            );
+          })}
         </div>
         <div className="account-logout">
           <LogoutButton />

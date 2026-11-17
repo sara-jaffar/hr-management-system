@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ReactivateEmployeeForm } from "@/components/reactivate-employee-form";
 import { requireRole } from "@/lib/auth-authorization";
+import { readProfile } from "@/lib/profile";
 import { prisma } from "@/lib/prisma";
 
 export const instant = false;
@@ -24,7 +25,7 @@ export default async function DeactivatedPeoplePage() {
         deletedAt: true,
         department: { select: { name: true } },
         position: { select: { title: true } },
-        user: { select: { name: true, email: true, deactivationReason: true } },
+        user: { select: { name: true, email: true, deactivationReason: true, profile: { select: { skills: true } } } },
       },
       orderBy: { deletedAt: "desc" },
     }),
@@ -70,6 +71,8 @@ export default async function DeactivatedPeoplePage() {
                     <th scope="col">Last position</th>
                     <th scope="col">Deactivated</th>
                     <th scope="col">Reason</th>
+                    <th scope="col">Skills</th>
+                    <th scope="col"><span className="sr-only">Profile</span></th>
                     <th scope="col">Reactivate</th>
                   </tr>
                 </thead>
@@ -98,13 +101,34 @@ export default async function DeactivatedPeoplePage() {
                         </span>
                       </td>
                       <td>
+                        <div className="chip-row">
+                          {readProfile({
+                            jobTitle: null,
+                            phone: null,
+                            location: null,
+                            summary: null,
+                            links: [],
+                            skills: person.user.profile?.skills ?? [],
+                            education: [],
+                            languages: [],
+                            certifications: [],
+                            experience: [],
+                            totalExperienceYears: 0,
+                          }).skills.slice(0, 5).map((skill) => <span className="chip chip-soft" key={skill}>{skill}</span>)}
+                          {!person.user.profile ? <span className="field-hint">No profile on file</span> : null}
+                        </div>
+                      </td>
+                      <td>
+                        <Link className="table-action-link" href={`/admin/deactivated/${person.id}`}>View profile</Link>
+                      </td>
+                      <td>
                         <ReactivateEmployeeForm employeeId={person.id} departments={departments} />
                       </td>
                     </tr>
                   ))}
                   {people.length === 0 ? (
                     <tr>
-                      <td className="leave-empty" colSpan={5}>
+                      <td className="leave-empty" colSpan={7}>
                         <strong>No deactivated people</strong>
                         <span>Deactivated accounts will appear here.</span>
                       </td>

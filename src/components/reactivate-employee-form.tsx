@@ -3,19 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { reactivateEmployee } from "@/app/actions/employees";
+import type { Suggestion } from "@/lib/assignment-suggestions";
 
 type Department = { id: string; name: string; positions: { id: string; title: string }[] };
 
 export function ReactivateEmployeeForm({
   employeeId,
   departments,
+  suggestion,
 }: {
   employeeId: string;
   departments: Department[];
+  suggestion?: Suggestion | null;
 }) {
   const router = useRouter();
-  const [departmentId, setDepartmentId] = useState("");
-  const [positionId, setPositionId] = useState("");
+  const [departmentId, setDepartmentId] = useState(suggestion?.departmentId ?? "");
+  const [positionId, setPositionId] = useState(suggestion?.positionId ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function ReactivateEmployeeForm({
         <p>Reactivated. Send this one-time link so they can set a new password:</p>
         <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Invitation link" />
         <div>
-          <button className="primary-button btn-sm" type="button" onClick={() => router.refresh()}>
+          <button className="primary-button btn-sm" type="button" onClick={() => router.push("/admin/deactivated")}>
             Done
           </button>
         </div>
@@ -51,6 +54,7 @@ export function ReactivateEmployeeForm({
 
   return (
     <div>
+      {suggestion ? <p className="field-hint">Suggested placement: {departments.find((d) => d.id === suggestion.departmentId)?.name ?? "department"}{suggestion.positionId ? ` · ${departments.find((d) => d.id === suggestion.departmentId)?.positions.find((p) => p.id === suggestion.positionId)?.title ?? ""}` : ""}. {suggestion.reason}</p> : null}
       <div className="reactivate-form">
         <select
           className="ds-select"

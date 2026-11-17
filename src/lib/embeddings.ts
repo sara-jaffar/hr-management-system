@@ -2,6 +2,8 @@ import "server-only";
 import type { ExtractedCv } from "@/lib/cv-schema";
 import { geminiClient } from "@/lib/gemini";
 
+export { cosine } from "@/lib/candidate-search";
+
 const MODEL = "gemini-embedding-001";
 const DIMENSIONS = 768;
 
@@ -31,11 +33,4 @@ export async function embedText(text: string): Promise<number[] | null> {
   if (!values || values.length === 0) return null;
   const norm = Math.sqrt(values.reduce((sum, v) => sum + v * v, 0)) || 1;
   return values.map((v) => v / norm); // normalized, so a dot product equals cosine similarity
-}
-
-export function cosine(a: number[], b: number[]): number {
-  let sum = 0;
-  const n = Math.min(a.length, b.length);
-  for (let i = 0; i < n; i++) sum += a[i] * b[i];
-  return sum;
 }

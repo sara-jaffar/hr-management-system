@@ -32,7 +32,6 @@ export async function getRecruitmentInboxCounts(): Promise<RecruitmentInboxCount
       where: {
         interviewerId: session.user.id,
         status: "SCHEDULED",
-        scheduledAt: { lte: new Date() },
       },
     }),
   ]);
