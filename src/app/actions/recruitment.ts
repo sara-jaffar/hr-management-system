@@ -476,8 +476,28 @@ export async function reanalyzeCandidate(candidateId: string): Promise<ActionRes
   }
 }
 
+// Same person, different PDF: the email on the CV is the best identity signal we have.
+async function findCandidateByEmail(email: string | null | undefined) {
+  const clean = email?.trim();
+  if (!clean || !clean.includes("@")) return null;
+  return prisma.candidate.findFirst({
+    where: {
+      OR: [
+        { extracted: { path: ["contact", "email"], equals: clean } },
+        { extracted: { path: ["contact", "email"], equals: clean.toLowerCase() } },
+      ],
+    },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
 export async function analyzeCv(formData: FormData): Promise<
-  ActionResult<{ fileName: string; cached: boolean; matches: { jobId: string; title: string; score: number }[] }>
+  ActionResult<{
+    fileName: string;
+    cached: boolean;
+    mergedWithExisting: boolean;
+    matches: { jobId: string; title: string; score: number }[];
+  }>
 > {
   try {
     const session = await requirePermission("recruitment:manage");
@@ -498,6 +518,7 @@ export async function analyzeCv(formData: FormData): Promise<
 
     let candidate = existing;
     let cv = existingCv;
+    let merged = false;
 
     if (!reuse) {
       const recent = await prisma.candidate.count({
@@ -514,11 +535,24 @@ export async function analyzeCv(formData: FormData): Promise<
         summary: extracted.summary,
         ...(embedding ? { embedding } : {}),
       };
+      const fileName = file.name.replace(/[^\p{L}\p{N}._ -]/gu, "").slice(0, 120) || "cv.pdf";
+
       if (existing) {
         candidate = await prisma.candidate.update({ where: { id: existing.id }, data });
       } else {
-        const fileName = file.name.replace(/[^\p{L}\p{N}._ -]/gu, "").slice(0, 120) || "cv.pdf";
-        candidate = await prisma.candidate.create({ data: { ...data, fileHash, fileName, uploadedById: session.user.id } });
+        const sameEmail = await findCandidateByEmail(extracted.contact.email);
+        if (sameEmail) {
+          // Same person sent a new CV: update their record, keep every match, stage and history.
+          merged = true;
+          candidate = await prisma.candidate.update({
+            where: { id: sameEmail.id },
+            data: { ...data, fileHash, fileName },
+          });
+        } else {
+          candidate = await prisma.candidate.create({
+            data: { ...data, fileHash, fileName, uploadedById: session.user.id },
+          });
+        }
       }
       cv = extracted;
       await audit({
@@ -526,20 +560,29 @@ export async function analyzeCv(formData: FormData): Promise<
         actorId: session.user.id,
         entityType: "Candidate",
         entityId: candidate.id,
+        ...(merged ? { metadata: { mergedByEmail: true } } : {}),
       });
     }
     if (!candidate || !cv) throw new Error("Candidate record missing after analysis");
 
-    const stored = await prisma.candidateFile.findUnique({ where: { candidateId: candidate.id }, select: { candidateId: true } });
-    if (!stored) {
-      await prisma.candidateFile.create({
-        data: { candidateId: candidate.id, data: new Uint8Array(buffer), sizeBytes: buffer.length },
+    if (merged) {
+      await prisma.candidateFile.upsert({
+        where: { candidateId: candidate.id },
+        create: { candidateId: candidate.id, data: new Uint8Array(buffer), sizeBytes: buffer.length },
+        update: { data: new Uint8Array(buffer), sizeBytes: buffer.length },
       });
+    } else {
+      const stored = await prisma.candidateFile.findUnique({ where: { candidateId: candidate.id }, select: { candidateId: true } });
+      if (!stored) {
+        await prisma.candidateFile.create({
+          data: { candidateId: candidate.id, data: new Uint8Array(buffer), sizeBytes: buffer.length },
+        });
+      }
     }
 
     const matches = await matchCandidateToJobs(candidate.id, cv);
     revalidatePath("/recruitment", "layout");
-    return { ok: true, data: { fileName: candidate.fileName, cached: reuse, matches } };
+    return { ok: true, data: { fileName: candidate.fileName, cached: reuse, mergedWithExisting: merged, matches } };
   } catch (err) {
     return failure(err);
   }

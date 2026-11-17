@@ -7,6 +7,8 @@ export { cosine } from "@/lib/candidate-search";
 const MODEL = "gemini-embedding-001";
 const DIMENSIONS = 768;
 
+export type EmbedTask = "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT";
+
 // The text that represents a candidate in semantic search.
 export function candidateText(cv: ExtractedCv): string {
   return [
@@ -22,12 +24,15 @@ export function candidateText(cv: ExtractedCv): string {
     .slice(0, 6000);
 }
 
-export async function embedText(text: string): Promise<number[] | null> {
+export async function embedText(
+  text: string,
+  task: EmbedTask = "RETRIEVAL_DOCUMENT",
+): Promise<number[] | null> {
   const { ai } = geminiClient();
   const res = await ai.models.embedContent({
     model: MODEL,
     contents: text,
-    config: { outputDimensionality: DIMENSIONS },
+    config: { outputDimensionality: DIMENSIONS, taskType: task },
   });
   const values = res.embeddings?.[0]?.values;
   if (!values || values.length === 0) return null;

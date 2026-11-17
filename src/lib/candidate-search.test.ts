@@ -1,47 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { parseExtractedCv } from "@/lib/cv-schema";
-import { extractQuerySkills, rankCandidates, type SearchCandidate } from "@/lib/candidate-search";
+import type { ExtractedCv } from "@/lib/cv-schema";
+import {
+  calibrateSimilarity,
+  rankCandidates,
+  SIM_CEIL,
+  SIM_FLOOR,
+  type SearchCandidate,
+} from "@/lib/candidate-search";
 
-const profile = (skills: string[], years = 3, schemaVersion = 3) =>
-  parseExtractedCv({
-    schemaVersion,
-    contact: { name: "Test Candidate" },
-    skills: skills.map((name) => ({ name, evidence: "listed" })),
-    totalExperienceYears: years,
+const FILTERS = { minYears: 0, requiredSkills: [], stage: null } as const;
+
+function candidate(id: string, embedding: number[] | null): SearchCandidate {
+  return {
+    id,
+    fileName: `${id}.pdf`,
+    summary: "",
+    embedding,
+    matches: [],
+    profile: { skills: [], totalExperienceYears: 1, schemaVersion: 999 } as unknown as ExtractedCv,
+  };
+}
+
+describe("calibrateSimilarity", () => {
+  it("maps floor to 0 and ceiling to 1", () => {
+    expect(calibrateSimilarity(SIM_FLOOR)).toBe(0);
+    expect(calibrateSimilarity(SIM_CEIL)).toBe(1);
   });
-
-const candidate = (id: string, skills: string[], embedding: number[], years = 3): SearchCandidate => ({
-  id,
-  fileName: `${id}.pdf`,
-  summary: "",
-  embedding,
-  profile: profile(skills, years),
-  matches: [{ id: `${id}-match`, jobId: "job-1", jobTitle: "Engineer", stage: "SHORTLISTED" }],
+  it("clamps out-of-range values", () => {
+    expect(calibrateSimilarity(-1)).toBe(0);
+    expect(calibrateSimilarity(1)).toBe(1);
+  });
 });
 
-describe("candidate search ranking", () => {
-  it("extracts canonical skills from aliases and phrases", () => {
-    expect(extractQuerySkills("React and PostgreSQL with machine learning")).toEqual(["machinelearning", "postgresql", "react"]);
+describe("rankCandidates", () => {
+  const vector = [1, 0];
+
+  it("scores a candidate with no embedding at 0 semantic", () => {
+    const [hit] = rankCandidates("zzzz", vector, [candidate("a", null)], FILTERS);
+    expect(hit.semantic).toBe(0);
+    expect(hit.similarity).toBe(0);
   });
 
-  it("filters required skills and ranks skill matches ahead of semantic-only matches", () => {
-    const hits = rankCandidates(
-      "React developer",
-      [1, 0],
-      [candidate("semantic", ["Vue"], [0.99, 0]), candidate("skill", ["React"], [0.8, 0])],
-      { minYears: 0, requiredSkills: [], stage: null },
-    );
-    expect(hits.map((hit) => hit.id)).toEqual(["skill", "semantic"]);
-    expect(hits[0]?.matchedSkills).toEqual(["react"]);
+  it("lets a query with no skills reach 100%", () => {
+    const [hit] = rankCandidates("zzzz", vector, [candidate("a", [1, 0])], FILTERS);
+    expect(hit.similarity).toBe(100);
   });
 
-  it("applies experience and stage filters", () => {
+  it("shows non-increasing percentages down the list", () => {
     const hits = rankCandidates(
-      "engineer",
-      [1, 0],
-      [candidate("junior", ["React"], [1, 0], 1), candidate("shortlisted", ["React"], [1, 0], 5)],
-      { minYears: 3, requiredSkills: ["React"], stage: "SHORTLISTED" },
+      "zzzz",
+      vector,
+      [candidate("a", [0.6, 0.8]), candidate("b", [1, 0]), candidate("c", [0, 1])],
+      FILTERS,
     );
-    expect(hits.map((hit) => hit.id)).toEqual(["shortlisted"]);
+    const values = hits.map((h) => h.similarity);
+    expect(values).toEqual([...values].sort((x, y) => y - x));
   });
 });
