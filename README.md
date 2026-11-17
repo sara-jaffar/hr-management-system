@@ -177,4 +177,19 @@ Server actions enforce permissions before changing or returning protected data. 
 
 The exact permissions are defined in `src/lib/permissions.ts`; a user's role does not automatically grant access to every route.
 
+## Security and privacy
+
+- Permissions are enforced on the server in every action, not only in the UI.
+- Sensitive operations (sign-ins, profile views, searches, assistant queries, record changes) are written to the audit log.
+- The HR assistant only answers from data the signed-in user is permitted to see.
+- CVs and candidate data are sent to Google Gemini for extraction and embeddings. Review your data-protection obligations before using real candidate data.
+- Never commit `.env` or real credentials, and never use seed data in production.
+
+## Testing
+
+```bash
+npm test
+```
+
+Unit tests cover permissions, organization rules, candidate search, CV schema validation, skills, and theming. Run `npm run lint` before opening a pull request.
 
