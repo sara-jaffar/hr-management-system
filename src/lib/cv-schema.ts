@@ -48,6 +48,13 @@ const phone = text(40)
   })
   .catch(null);
 
+export function formatPersonName(value: string): string {
+  const normalized = value.trim().toLocaleLowerCase();
+  return normalized.replace(/(^|[^\p{L}])(\p{L})/gu, (_match, separator: string, letter: string) => {
+    return `${separator}${letter.toLocaleUpperCase()}`;
+  });
+}
+
 // CV text is untrusted. Only http(s) links survive, so a "javascript:" link can never reach the UI.
 const link = z
   .string()
@@ -89,7 +96,7 @@ export const extractedCvSchema = z.object({
   schemaVersion: z.number().catch(1),
   contact: z
     .object({
-      name: text(120),
+      name: text(120).transform((value) => (value ? formatPersonName(value) : null)),
       email,
       phone,
       location: text(120),
