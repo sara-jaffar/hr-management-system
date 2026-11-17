@@ -57,9 +57,19 @@ The application is designed for internal HR teams and managers. Access to pages 
 
 ## Screenshots
 
+### Overview
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ![Employee directory](docs/screenshots/employees.png)
+
+### Recruitment
+
+![Job request and approval](docs/screenshots/job-requests.png)
+
+![CV upload and extracted data](docs/screenshots/cv-analysis.png)
+
+![Interview scheduling and feedback](docs/screenshots/interviews.png)
 
 ![Recruitment pipeline](docs/screenshots/recruitment.png)
 
