@@ -99,30 +99,57 @@ export function geminiClient() {
   return { ai: new GoogleGenAI({ apiKey }), model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash" };
 }
 
+const isQuotaError = (err: unknown) => /429|RESOURCE_EXHAUSTED/i.test(String(err));
+const isBusyError = (err: unknown) => /503|UNAVAILABLE/i.test(String(err));
+
+async function extractWithModel(ai: GoogleGenAI, model: string, pdf: Buffer): Promise<ExtractedCv> {
+  const res = await ai.models.generateContent({
+    model,
+    contents: [
+      { inlineData: { mimeType: "application/pdf", data: pdf.toString("base64") } },
+      { text: PROMPT },
+    ],
+    config: { temperature: 0, responseMimeType: "application/json", responseSchema },
+  });
+  const raw: unknown = JSON.parse(res.text ?? "{}");
+  const object = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw : {};
+  return extractedCvSchema.parse({ ...object, schemaVersion: CURRENT_EXTRACTION_VERSION });
+}
+
 // One Gemini request per CV. Everything else (scoring, explanations) is plain code.
+// Retries with backoff, then falls back to a second model if the first stays unavailable.
 export async function extractCv(pdf: Buffer): Promise<ExtractedCv> {
   const { ai, model } = geminiClient();
+  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? "gemini-2.5-flash-lite";
+  const models = fallback && fallback !== model ? [model, fallback] : [model];
   let lastError: unknown;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await ai.models.generateContent({
-        model,
-        contents: [
-          { inlineData: { mimeType: "application/pdf", data: pdf.toString("base64") } },
-          { text: PROMPT },
-        ],
-        config: { temperature: 0, responseMimeType: "application/json", responseSchema },
-      });
-      const raw: unknown = JSON.parse(res.text ?? "{}");
-      const object = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw : {};
-      return extractedCvSchema.parse({ ...object, schemaVersion: CURRENT_EXTRACTION_VERSION });
-    } catch (err) {
-      lastError = err;
-      const message = String(err);
-      if (/429|RESOURCE_EXHAUSTED/i.test(message)) await sleep(20_000);
-      else if (/503|UNAVAILABLE/i.test(message)) await sleep(5_000);
-      else if (!(err instanceof SyntaxError && attempt === 0)) throw err; // retry bad JSON once
+  for (const [index, current] of models.entries()) {
+    const hasFallback = index < models.length - 1;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const isLastAttempt = attempt === 2;
+      try {
+        return await extractWithModel(ai, current, pdf);
+      } catch (err) {
+        lastError = err;
+
+        if (err instanceof SyntaxError) {
+          if (attempt === 0) continue; // retry bad JSON once
+          throw err;
+        }
+        if (isQuotaError(err)) {
+          if (hasFallback) break; // quota is per model, so the fallback has its own
+          if (!isLastAttempt) await sleep(20_000);
+          continue;
+        }
+        if (isBusyError(err)) {
+          // 2s, 4s (+ up to 1s jitter). No sleep after the final attempt.
+          if (!isLastAttempt) await sleep(2_000 * 2 ** attempt + Math.random() * 1_000);
+          continue;
+        }
+        throw err; // 400, 403, schema errors, etc.: retrying won't help
+      }
     }
   }
   throw lastError;
