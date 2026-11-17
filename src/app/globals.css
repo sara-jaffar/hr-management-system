@@ -1817,6 +1817,9 @@ a.secondary-button { text-decoration: none; }
 .chat-reply { display: grid; gap: 9px; }
 .chat-reply p { margin: 0; }
 .chat-reply ul { display: grid; gap: 4px; margin: 0; padding-left: 19px; }
+.chat-reply strong { font-weight: 700; }
+.chat-reply em { font-style: italic; }
+.chat-reply code { padding: 1px 5px; color: var(--ds-accent); background: var(--ds-accent-soft); border-radius: 4px; font-size: 0.9em; }
 .chat-copy { margin-top: 10px; padding: 4px 6px; }
 .is-user .chat-bubble { color: var(--ds-on-accent); background: var(--ds-accent); border-bottom-right-radius: 4px; }
 .is-model .chat-bubble { background: var(--ds-surface); border: 1px solid var(--ds-line); border-bottom-left-radius: 4px; }
