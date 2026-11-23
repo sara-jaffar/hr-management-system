@@ -36,12 +36,34 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ m
   const missing = breakdown.skills.filter((s) => s.status !== "exact" && s.status !== "related");
   const progress = processState(detail.stage, detail.decision);
   const viewer = isHr ? "hr" : "manager";
-  const processLabel = progress ? processStepLabel(progress.active, viewer) : reviewStateLabel(state, viewer);
-  const processStatusClass = progress
-    ? progress.tone === "declined"
-      ? "status-rejected"
-      : PROCESS_STEP_STATUS_CLASS[progress.active]
-    : REVIEW_STATE_CLASS[state];
+  const useExactReviewStatus =
+    detail.stage === "SHORTLISTED" ||
+    state === "NEEDS_DECISION" ||
+    state === "NEEDS_TIMES" ||
+    state === "WAITING_HR" ||
+    state === "INTERVIEW";
+  const processLabel = state === "INTERVIEW" && interview?.status === "COMPLETED"
+    ? "Interview completed"
+    : state === "INTERVIEW" && interview?.status === "CANCELLED"
+      ? "Interview cancelled"
+      : state === "INTERVIEW" && interview?.status === "NO_SHOW"
+        ? "Candidate no-show"
+        : useExactReviewStatus
+          ? reviewStateLabel(state, viewer)
+    : progress
+      ? processStepLabel(progress.active, viewer)
+      : reviewStateLabel(state, viewer);
+  const processStatusClass = state === "INTERVIEW" && (interview?.status === "CANCELLED" || interview?.status === "NO_SHOW")
+    ? "status-rejected"
+    : state === "INTERVIEW" && interview?.status === "COMPLETED"
+      ? "status-approved"
+      : useExactReviewStatus
+        ? REVIEW_STATE_CLASS[state]
+    : progress
+      ? progress.tone === "declined"
+        ? "status-rejected"
+        : PROCESS_STEP_STATUS_CLASS[progress.active]
+      : REVIEW_STATE_CLASS[state];
 
   return (
     <main className="app-shell">

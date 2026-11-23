@@ -58,7 +58,7 @@ export default async function ManagerPage() {
   const tasks: Task[] = [
     { count: d.leave.pending, title: "Approve team leave", detail: "Waiting for your decision", href: "/leave?tab=team&status=PENDING" },
     { count: a.notRecorded, title: "Record team attendance", detail: "Not recorded today", href: "/attendance" },
-    { count: d.recruitment.inbox.candidates, title: "Review shortlisted candidates", detail: "Candidates need your decision", href: "/recruitment/review" },
+    { count: d.recruitment.inbox.candidates, title: "Review candidates or new times", detail: "Decision or proposed-time update needed", href: "/recruitment/review" },
     { count: d.recruitment.overdueInterviews, title: "Add interview feedback", detail: "Interviews held without feedback", href: "/recruitment/interviews", urgent: true },
     { count: d.people.incompleteProfiles, title: "Incomplete team profiles", href: "/employees" },
   ];

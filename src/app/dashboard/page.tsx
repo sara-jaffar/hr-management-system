@@ -32,7 +32,7 @@ export default async function HrDashboardPage() {
   const tasks: Task[] = [
     { count: d.leave.pending, title: "Review leave requests", detail: "Waiting for a decision", href: "/leave?tab=all&status=PENDING" },
     { count: d.recruitment.requested, title: "Decide on job requests", detail: "Managers are waiting for approval", href: "/recruitment" },
-    { count: d.recruitment.inbox.candidates, title: "Review shortlisted candidates", href: "/recruitment/review" },
+    { count: d.recruitment.inbox.candidates, title: "Confirm proposed interview times", detail: "Manager times are waiting for your decision", href: "/recruitment/review" },
     { count: d.recruitment.overdueInterviews, title: "Add interview feedback", detail: "Interviews held without feedback", href: "/recruitment/interviews", urgent: true },
     { count: a.notRecorded, title: "Record today's attendance", detail: "Active employees without a record", href: "/attendance" },
     { count: d.people.departmentsWithoutManager, title: "Assign department managers", href: "/admin/departments" },

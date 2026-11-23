@@ -8,7 +8,12 @@ import { failure, UserFacingError, type ActionResult } from "@/lib/recruitment-f
 import { interviewerBusy } from "@/lib/recruitment-schedule";
 import { moveStage } from "@/lib/recruitment-workflow";
 
-const refresh = () => revalidatePath("/recruitment", "layout");
+const refresh = () => {
+  revalidatePath("/recruitment", "layout");
+  revalidatePath("/manager");
+  revalidatePath("/dashboard");
+  revalidatePath("/");
+};
 
 const scheduleSchema = z.object({
   matchId: z.string().min(1).max(40),
@@ -73,6 +78,10 @@ export async function scheduleInterview(input: unknown): Promise<ActionResult<nu
       await tx.interviewSlot.updateMany({
         where: { matchId: d.matchId, status: "PROPOSED" },
         data: { status: "DISCARDED" },
+      });
+      await tx.jobMatch.update({
+        where: { id: d.matchId },
+        data: { scheduleNote: null },
       });
 
       if (match.stage === "SHORTLISTED") {

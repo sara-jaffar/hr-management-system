@@ -119,6 +119,9 @@ export async function submitReview(input: unknown): Promise<ActionResult<null>> 
     });
 
     revalidatePath("/recruitment", "layout");
+    revalidatePath("/manager");
+    revalidatePath("/dashboard");
+    revalidatePath("/");
     return { ok: true, data: null };
   } catch (err) {
     return failure(err);

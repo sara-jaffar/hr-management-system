@@ -131,15 +131,26 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
   useEffect(() => {
     let active = true;
     if (!role || (!hasPermission(role, "recruitment:review") && !hasPermission(role, "recruitment:interview"))) {
-      return () => {
-        active = false;
-      };
+      return () => { active = false; };
     }
-    void getRecruitmentInboxCounts().then((result) => {
-      if (active) setRecruitmentCounts(result);
-    });
+    const refreshCounts = () => {
+      void getRecruitmentInboxCounts().then((result) => {
+        if (active) setRecruitmentCounts(result);
+      });
+    };
+    refreshCounts();
+    const interval = window.setInterval(refreshCounts, 30_000);
+    const onFocus = () => refreshCounts();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshCounts();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [role]);
 

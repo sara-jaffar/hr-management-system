@@ -310,7 +310,6 @@ export async function getReviewDetail(matchId: string): Promise<ReviewDetail | n
       scheduleNote: true,
       slots: { where: { status: "PROPOSED" }, orderBy: { startsAt: "asc" } },
       interviews: {
-        where: { status: { not: "CANCELLED" } },
         orderBy: { scheduledAt: "desc" },
         take: 1,
         select: {
