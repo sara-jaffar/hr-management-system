@@ -105,11 +105,27 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
 
   useEffect(() => {
     let active = true;
-    void getLeaveInboxCount().then((result) => {
-      if (active && result.ok) setLeaveCount(result.data);
-    });
+    const refreshCount = () => {
+      void getLeaveInboxCount().then((result) => {
+        if (active && result.ok) setLeaveCount(result.data);
+      });
+    };
+    refreshCount();
+    const interval = window.setInterval(refreshCount, 30_000);
+    const onFocus = () => refreshCount();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshCount();
+    };
+    const onLeaveRequestCreated = () => refreshCount();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("leave-request-created", onLeaveRequestCreated);
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("leave-request-created", onLeaveRequestCreated);
     };
   }, [role]);
   useEffect(() => {

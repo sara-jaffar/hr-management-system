@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createLeaveRequest } from "@/app/actions/leave";
+import { authClient } from "@/lib/auth-client";
+import { useEmployees } from "@/hooks/use-employees";
 
 function workingDays(start: string, end: string): number {
   if (!start || !end || end < start) return 0;
@@ -18,12 +20,18 @@ function workingDays(start: string, end: string): number {
 
 export function LeaveRequestForm({ onSuccess }: { onSuccess?: () => void }) {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
+  const { employees } = useEmployees();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const days = useMemo(() => workingDays(start, end), [start, end]);
+  const canCreateForEmployee =
+    session?.user && "role" in session.user &&
+    (session.user.role === "HR_ADMIN" || session.user.role === "SUPER_ADMIN");
 
   async function submit(formData: FormData) {
     setError(null);
@@ -34,11 +42,13 @@ export function LeaveRequestForm({ onSuccess }: { onSuccess?: () => void }) {
       endDate: formData.get("endDate"),
       type: formData.get("type"),
       reason: formData.get("reason"),
+      ...(employeeId ? { employeeId } : {}),
     });
     if (result.ok) {
       setSuccess(true);
       setStart("");
       setEnd("");
+      setEmployeeId("");
       (document.getElementById("leave-request-form") as HTMLFormElement | null)?.reset();
       window.dispatchEvent(new Event("leave-request-created"));
       router.refresh();
@@ -49,6 +59,19 @@ export function LeaveRequestForm({ onSuccess }: { onSuccess?: () => void }) {
 
   return (
     <form id="leave-request-form" className="leave-form" action={submit}>
+      {canCreateForEmployee ? (
+        <label className="form-field">
+          <span>Employee</span>
+          <select name="employeeId" onChange={(event) => setEmployeeId(event.target.value)} value={employeeId}>
+            <option value="">My own leave</option>
+            {employees
+              .filter((employee) => employee.status !== "Inactive")
+              .map((employee) => (
+                <option key={employee.id} value={employee.id}>{employee.name} · {employee.department}</option>
+              ))}
+          </select>
+        </label>
+      ) : null}
       <div className="leave-form-grid">
         <label className="form-field"><span>From</span><input name="startDate" onChange={(event) => setStart(event.target.value)} required type="date" value={start} /></label>
         <label className="form-field"><span>To</span><input name="endDate" onChange={(event) => setEnd(event.target.value)} required type="date" value={end} /></label>

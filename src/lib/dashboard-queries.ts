@@ -167,9 +167,17 @@ export async function getHrOverview() {
       where: { date: { gte: trendFrom, lte: today }, employee: activeEmployee },
       _count: { _all: true },
     }),
-    prisma.leaveRequest.count({ where: { status: "PENDING" } }),
+    prisma.leaveRequest.count({
+      where: {
+        status: "PENDING",
+        approvals: { some: { stage: "HR", status: "PENDING" } },
+      },
+    }),
     prisma.leaveRequest.findMany({
-      where: { status: "PENDING" },
+      where: {
+        status: "PENDING",
+        approvals: { some: { stage: "HR", status: "PENDING" } },
+      },
       orderBy: { createdAt: "asc" },
       take: 5,
       select: {
@@ -424,9 +432,19 @@ export async function getManagerOverview() {
       where: { employeeId: { in: activeIds }, date: { gte: trendFrom, lte: today } },
       _count: { _all: true },
     }),
-    prisma.leaveRequest.count({ where: { employeeId: { in: teamIds }, status: "PENDING" } }),
+    prisma.leaveRequest.count({
+      where: {
+        employeeId: { in: teamIds },
+        status: "PENDING",
+        approvals: { some: { stage: "MANAGER", status: "PENDING" } },
+      },
+    }),
     prisma.leaveRequest.findMany({
-      where: { employeeId: { in: teamIds }, status: "PENDING" },
+      where: {
+        employeeId: { in: teamIds },
+        status: "PENDING",
+        approvals: { some: { stage: "MANAGER", status: "PENDING" } },
+      },
       orderBy: { createdAt: "asc" },
       take: 5,
       select: {

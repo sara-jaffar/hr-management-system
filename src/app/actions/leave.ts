@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   AuditAction,
@@ -21,6 +22,7 @@ const createSchema = z.object({
   startDate: z.string().date(),
   endDate: z.string().date(),
   reason: z.string().trim().min(3, "Reason must be at least 3 characters.").max(500),
+  employeeId: z.string().uuid().optional(),
 });
 const decisionSchema = z.object({
   id: z.string().uuid(),
@@ -105,7 +107,30 @@ export async function createLeaveRequest(input: unknown): Promise<LeaveResult<{ 
     if (!actorResult.ok) return actorResult;
     const parsed = createSchema.safeParse(input);
     if (!parsed.success) return fail("VALIDATION", parsed.error.issues[0]?.message ?? "Check the leave form.");
-    const employee = await ownEmployee(actorResult.data.id);
+    let employee: Awaited<ReturnType<typeof ownEmployee>>;
+    let targetUserId = actorResult.data.id;
+    let targetRole = actorResult.data.role;
+    if (parsed.data.employeeId) {
+      if (actorResult.data.role !== Role.HR_ADMIN && actorResult.data.role !== Role.SUPER_ADMIN) {
+        return fail("FORBIDDEN", "Only HR administrators can create a leave request for another employee.");
+      }
+      const selectedEmployee = await prisma.employee.findFirst({
+        where: { id: parsed.data.employeeId, deletedAt: null, user: { status: UserStatus.ACTIVE } },
+        select: { id: true, managerId: true, status: true, departmentId: true, user: { select: { id: true, role: true } } },
+      });
+      if (!selectedEmployee) return fail("ACCOUNT_INACTIVE", "The selected employee is not active.");
+      if (selectedEmployee.user.id === actorResult.data.id) return fail("VALIDATION", "Use the standard request form for your own leave.");
+      employee = {
+        id: selectedEmployee.id,
+        managerId: selectedEmployee.managerId,
+        status: selectedEmployee.status,
+        departmentId: selectedEmployee.departmentId,
+      };
+      targetUserId = selectedEmployee.user.id;
+      targetRole = selectedEmployee.user.role;
+    } else {
+      employee = await ownEmployee(actorResult.data.id);
+    }
     if (!employee || employee.status === EmployeeStatus.TERMINATED) return fail("ACCOUNT_INACTIVE", "Terminated users cannot request leave.");
     const start = dateOnly(parsed.data.startDate);
     const end = dateOnly(parsed.data.endDate);
@@ -122,7 +147,7 @@ export async function createLeaveRequest(input: unknown): Promise<LeaveResult<{ 
       select: { startDate: true, endDate: true },
     });
     if (overlap) return fail("OVERLAP", `Dates overlap an existing request (${overlap.startDate.toISOString().slice(8, 10)}-${overlap.endDate.toISOString().slice(8, 10)}).`);
-    const stages = stageRows(actorResult.data.role as Role, employee.managerId);
+    const stages = stageRows(targetRole, employee.managerId);
     const created = await prisma.$transaction(async (transaction) => {
       const request = await transaction.leaveRequest.create({
         data: {
@@ -133,9 +158,13 @@ export async function createLeaveRequest(input: unknown): Promise<LeaveResult<{ 
       await transaction.leaveApproval.createMany({
         data: stages.map((stage) => ({ id: randomUUID(), leaveRequestId: request.id, stage })),
       });
-      await transaction.auditLog.create({ data: { action: AuditAction.LEAVE_REQUESTED, success: true, actorId: actorResult.data.id, subjectId: actorResult.data.id, metadata: { requestId: request.id, type: parsed.data.type, days } } });
+      await transaction.auditLog.create({ data: { action: AuditAction.LEAVE_REQUESTED, success: true, actorId: actorResult.data.id, subjectId: targetUserId, metadata: { requestId: request.id, type: parsed.data.type, days, createdForEmployee: Boolean(parsed.data.employeeId) } } });
       return request;
     });
+    revalidatePath("/leave");
+    revalidatePath("/manager");
+    revalidatePath("/dashboard");
+    revalidatePath("/");
     return ok({ id: created.id });
   } catch (error) {
     console.error("Leave request creation failed:", error);
@@ -229,6 +258,10 @@ export async function decideLeaveRequest(input: unknown): Promise<LeaveResult> {
       await transaction.leaveRequest.update({ where: { id: request.id }, data: { status: nextStatus } });
       await transaction.auditLog.create({ data: { action: parsed.data.decision === "REJECTED" ? AuditAction.LEAVE_REJECTED : AuditAction.LEAVE_APPROVED, success: true, actorId: actorResult.data.id, subjectId: request.employee.userId, metadata: { requestId: request.id, stage, comment: parsed.data.comment ?? null } } });
     });
+    revalidatePath("/leave");
+    revalidatePath("/manager");
+    revalidatePath("/dashboard");
+    revalidatePath("/");
     return ok(undefined);
   } catch (error) {
     if (error instanceof Error && error.message === "ALREADY_DECIDED") return fail("ALREADY_DECIDED", "This request was already decided by another approver.");
@@ -250,6 +283,10 @@ export async function cancelLeaveRequest(input: unknown): Promise<LeaveResult> {
       await transaction.leaveRequest.updateMany({ where: { id: request.id, status: LeaveRequestStatus.PENDING }, data: { status: LeaveRequestStatus.CANCELLED, cancelledAt: new Date() } });
       await transaction.auditLog.create({ data: { action: AuditAction.LEAVE_CANCELLED, success: true, actorId: actorResult.data.id, subjectId: actorResult.data.id, metadata: { requestId: request.id } } });
     });
+    revalidatePath("/leave");
+    revalidatePath("/manager");
+    revalidatePath("/dashboard");
+    revalidatePath("/");
     return ok(undefined);
   } catch (error) {
     console.error("Leave cancellation failed:", error);
