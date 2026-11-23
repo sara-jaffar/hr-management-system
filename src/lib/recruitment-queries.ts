@@ -112,6 +112,8 @@ export type CandidateRow = {
   band: Band;
   breakdown: Breakdown;
   missing: string[];
+  // Only set on a HIRED row: the hired person's account has been deactivated.
+  accountDeactivated?: boolean;
 };
 
 export type JobDetail = {
@@ -143,6 +145,7 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
         where: visibleMatch,
         take: 500,
         include: {
+          hiredUser: { select: { status: true } },
           candidate: {
             select: {
               id: true,
@@ -180,6 +183,7 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
       band: result.band,
       breakdown: result.breakdown,
       missing: result.missing,
+      accountDeactivated: m.hiredUser?.status === "DISABLED",
     };
   });
   rows.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName));

@@ -105,8 +105,8 @@ export function HirePanel({
       {stage === "OFFERED" && !accepted ? (
         <>
           <p className="dialog-sub">
-            The offer email was sent (in development it is printed in the server console). When the candidate replies,
-            record their answer here.
+            The offer is recorded. Once the offer email has been sent (see the Interviews panel) and the candidate
+            replies, record their answer here.
           </p>
           <div className="cv-actions">
             <button className="primary-button" type="button" disabled={pending} onClick={() => setAccepted(true)}>
@@ -163,6 +163,12 @@ export function HirePanel({
               {pending ? "Working..." : "Create a new invite link"}
             </button>
           </>
+        ) : hiredUser.status === "DISABLED" ? (
+          <p className="dialog-sub">
+            {hiredUser.name}&apos;s account has been deactivated. This application stays as Hired for the record.
+            To bring them back, reactivate them from{" "}
+            <Link className="table-action-link" href="/admin/deactivated">Deactivated people</Link>.
+          </p>
         ) : (
           <p className="dialog-sub">
             {hiredUser.name} has an active account.{" "}
