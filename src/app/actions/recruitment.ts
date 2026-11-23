@@ -7,6 +7,7 @@ import { AuthorizationError, requirePermission } from "@/lib/auth-authorization"
 import { CURRENT_EXTRACTION_VERSION, parseExtractedCv, type ExtractedCv } from "@/lib/cv-schema";
 import { extractCv } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
+import { isFormerHire } from "@/lib/recruitment-scope";
 import { StageError } from "@/lib/recruitment-stages";
 import { moveStage } from "@/lib/recruitment-workflow";
 import { asStrings, scoreMatch } from "@/lib/score";
@@ -258,20 +259,18 @@ export async function deleteJob(jobId: string): Promise<ActionResult<null>> {
   try {
     await requirePermission("recruitment:manage");
 
-    // Deleting a job cascades to its matches and history. Active pipeline work
-    // remains protected, while a deactivated former employee no longer blocks cleanup.
+    // Deleting a job cascades to its matches and history. Active pipeline work stays
+    // protected, but a hire whose person has left (deactivated or terminated) does not.
     const matches = await prisma.jobMatch.findMany({
       where: { jobId, stage: { not: "SUGGESTED" } },
       select: {
         stage: true,
-        hiredUser: { select: { employeeProfile: { select: { deletedAt: true, status: true } } } },
+        hiredUser: {
+          select: { status: true, employeeProfile: { select: { deletedAt: true, status: true } } },
+        },
       },
     });
-    const inPipeline = matches.filter((match) => {
-      if (match.stage !== "HIRED") return true;
-      const employee = match.hiredUser?.employeeProfile;
-      return !employee || employee.deletedAt === null && employee.status !== "TERMINATED";
-    }).length;
+    const inPipeline = matches.filter((match) => !isFormerHire(match)).length;
     if (inPipeline > 0) {
       return { ok: false, message: "This job has candidates in its pipeline. Close it instead of deleting it." };
     }
@@ -398,6 +397,7 @@ export async function setApplicationStage(matchId: string, to: string, note?: st
     });
 
     revalidatePath("/recruitment", "layout");
+    revalidatePath("/");
     return { ok: true, data: null };
   } catch (err) {
     return failure(err);
@@ -413,12 +413,26 @@ export async function deleteCandidate(candidateId: string): Promise<ActionResult
     await requirePermission("recruitment:manage");
 
     // Deleting cascades to matches and history. Block it while the person is being
-    // interviewed, has an offer, or was hired.
-    const active = await prisma.jobMatch.count({
+    // interviewed, has an offer, or is a current hire. Someone who was hired and has
+    // since been deactivated or terminated no longer blocks it.
+    const open = await prisma.jobMatch.findMany({
       where: { candidateId, stage: { in: ["INTERVIEWING", "OFFERED", "HIRED"] } },
+      select: {
+        stage: true,
+        hiredUser: {
+          select: { status: true, employeeProfile: { select: { deletedAt: true, status: true } } },
+        },
+      },
     });
-    if (active > 0) {
-      return { ok: false, message: "This candidate is in interviews, has an offer, or was hired. Resolve that first." };
+    const blocking = open.filter((match) => !isFormerHire(match));
+    if (blocking.length > 0) {
+      const hired = blocking.some((match) => match.stage === "HIRED");
+      return {
+        ok: false,
+        message: hired
+          ? "This person is a current employee. Deactivate their account first."
+          : "This candidate is in interviews or has an offer. Resolve that first.",
+      };
     }
 
     await prisma.candidate.delete({ where: { id: candidateId } }); // matches and stored PDF cascade

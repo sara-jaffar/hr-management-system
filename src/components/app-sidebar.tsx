@@ -26,7 +26,7 @@ import { useTheme } from "@/components/theme-context";
 import { authClient } from "@/lib/auth-client";
 import { hasPermission, isUserRole, type Permission } from "@/lib/permissions";
 import { getLeaveInboxCount } from "@/app/actions/leave";
-import { getRecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
+import { getRecruitmentInboxCounts, type RecruitmentInboxCounts } from "@/app/actions/recruitment-inbox";
 import { useEffect, useState } from "react";
 
 type AppSidebarProps = {
@@ -93,10 +93,26 @@ function roleLabel(role: string | null): string | null {
     .join(" ");
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// One circle for everything that needs the person's attention on the Candidates item.
+function candidatesBadge(c: RecruitmentInboxCounts): { total: number; label: string } {
+  const parts: string[] = [];
+  if (c.candidates > 0) parts.push(`${plural(c.candidates, "candidate needs", "candidates need")} attention`);
+  if (c.offers > 0) parts.push(`${plural(c.offers, "candidate is", "candidates are")} ready for an offer`);
+  if (c.pendingOffers > 0) parts.push(`${plural(c.pendingOffers, "offer is", "offers are")} waiting for an answer`);
+  return { total: c.candidates + c.offers + c.pendingOffers, label: parts.join(", ") };
+}
+
 export function AppSidebar({ activePage }: AppSidebarProps) {
   const { theme, changeTheme } = useTheme();
   const [leaveCount, setLeaveCount] = useState(0);
-  const [recruitmentCounts, setRecruitmentCounts] = useState({ candidates: 0, interviews: 0 });
+  const [recruitmentCounts, setRecruitmentCounts] = useState<RecruitmentInboxCounts>({
+    candidates: 0,
+    interviews: 0,
+    offers: 0,
+    pendingOffers: 0,
+  });
   const { data: session } = authClient.useSession();
   const roleValue =
     session?.user && "role" in session.user ? session.user.role : null;
@@ -105,25 +121,56 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
 
   useEffect(() => {
     let active = true;
-    void getLeaveInboxCount().then((result) => {
-      if (active && result.ok) setLeaveCount(result.data);
-    });
+    const refreshCount = () => {
+      void getLeaveInboxCount().then((result) => {
+        if (active && result.ok) setLeaveCount(result.data);
+      });
+    };
+    refreshCount();
+    const interval = window.setInterval(refreshCount, 30_000);
+    const onFocus = () => refreshCount();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshCount();
+    };
+    const onLeaveRequestCreated = () => refreshCount();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("leave-request-created", onLeaveRequestCreated);
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("leave-request-created", onLeaveRequestCreated);
     };
   }, [role]);
   useEffect(() => {
     let active = true;
     if (!role || (!hasPermission(role, "recruitment:review") && !hasPermission(role, "recruitment:interview"))) {
-      return () => {
-        active = false;
-      };
+      return () => { active = false; };
     }
-    void getRecruitmentInboxCounts().then((result) => {
-      if (active) setRecruitmentCounts(result);
-    });
+    const refreshCounts = () => {
+      void getRecruitmentInboxCounts().then((result) => {
+        if (active) setRecruitmentCounts(result);
+      });
+    };
+    refreshCounts();
+    const interval = window.setInterval(refreshCounts, 30_000);
+    const onFocus = () => refreshCounts();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshCounts();
+    };
+    // Fired right after an offer is made, so the circle updates immediately.
+    const onRecruitmentChanged = () => refreshCounts();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("recruitment-changed", onRecruitmentChanged);
     return () => {
       active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("recruitment-changed", onRecruitmentChanged);
     };
   }, [role]);
 
@@ -144,6 +191,8 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
     ...group,
     items: visibleNavigation.filter((item) => item.group === group.key),
   })).filter((group) => group.items.length > 0);
+
+  const candidatesCount = candidatesBadge(recruitmentCounts);
 
   return (
     <aside className="sidebar">
@@ -178,9 +227,9 @@ export function AppSidebar({ activePage }: AppSidebarProps) {
                 <Icon size={18} strokeWidth={1.8} />
                 <span>{label}</span>
                 {label === "Leave" && leaveCount > 0 ? <span className="nav-count">{leaveCount}</span> : null}
-                {label === "Candidates" && recruitmentCounts.candidates > 0 ? (
-                  <span className="nav-count" aria-label={`${recruitmentCounts.candidates} candidate${recruitmentCounts.candidates === 1 ? "" : "s"} need attention`}>
-                    {recruitmentCounts.candidates}
+                {label === "Candidates" && candidatesCount.total > 0 ? (
+                  <span className="nav-count" title={candidatesCount.label} aria-label={candidatesCount.label}>
+                    {candidatesCount.total}
                   </span>
                 ) : null}
                 {label === "My interviews" && recruitmentCounts.interviews > 0 ? (

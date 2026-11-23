@@ -66,12 +66,19 @@ export default async function ReviewListPage() {
                       <td><span className={`status-pill band-pill-${r.band}`}>{r.score}% · {BAND_LABEL[r.band]}</span></td>
                       {(() => {
                         const progress = processState(r.stage, r.decision);
-                        const label = progress
-                          ? processStepLabel(progress.active, isHr ? "hr" : "manager")
-                          : reviewStateLabel(r.state, isHr ? "hr" : "manager");
-                        const statusClass = progress
-                          ? progress.tone === "declined" ? "status-rejected" : PROCESS_STEP_STATUS_CLASS[progress.active]
-                          : REVIEW_STATE_CLASS[r.state];
+                        const useExactReviewStatus =
+                          r.stage === "SHORTLISTED" ||
+                          r.state === "INTERVIEW";
+                        const label = useExactReviewStatus
+                          ? reviewStateLabel(r.state, isHr ? "hr" : "manager")
+                          : progress
+                            ? processStepLabel(progress.active, isHr ? "hr" : "manager")
+                            : reviewStateLabel(r.state, isHr ? "hr" : "manager");
+                        const statusClass = useExactReviewStatus
+                          ? REVIEW_STATE_CLASS[r.state]
+                          : progress
+                            ? progress.tone === "declined" ? "status-rejected" : PROCESS_STEP_STATUS_CLASS[progress.active]
+                            : REVIEW_STATE_CLASS[r.state];
                         return <td><span className={`status-pill ${statusClass}`}>{label}</span></td>;
                       })()}
                       <td>

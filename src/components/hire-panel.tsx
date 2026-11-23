@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { hireCandidate, regenerateHireInvite, type HireOutcome, type InviteOutcome } from "@/app/actions/hire";
+import { setApplicationStage } from "@/app/actions/recruitment";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmailDraftBox } from "@/components/email-draft-box";
 import type { ApplicationStage } from "@/generated/prisma/enums";
 import { inviteDraft } from "@/lib/recruitment-emails";
@@ -35,6 +37,8 @@ export function HirePanel({
   const [name, setName] = useState(defaultName);
   const [email, setEmail] = useState(defaultEmail);
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [accepted, setAccepted] = useState(false); // HR recorded that the candidate said yes
+  const [declineOpen, setDeclineOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<(InviteOutcome & { placement?: string | null }) | null>(null);
   const [pending, startTransition] = useTransition();
@@ -50,6 +54,21 @@ export function HirePanel({
         return;
       }
       setOutcome(result.data satisfies HireOutcome);
+      window.dispatchEvent(new Event("recruitment-changed"));
+      router.refresh();
+    });
+  }
+
+  function decline() {
+    setError(null);
+    startTransition(async () => {
+      const result = await setApplicationStage(matchId, "WITHDRAWN", "Candidate declined the offer");
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setDeclineOpen(false);
+      window.dispatchEvent(new Event("recruitment-changed"));
       router.refresh();
     });
   }
@@ -79,14 +98,31 @@ export function HirePanel({
   return (
     <section className="panel ip-panel no-print" aria-labelledby="hire-heading">
       <div className="ip-head">
-        <h2 id="hire-heading">{stage === "HIRED" ? "Hired" : "Hire"}</h2>
+        <h2 id="hire-heading">{stage === "HIRED" ? "Hired" : "Offer response"}</h2>
         <span className="ip-meta">{hiredCount} of {headcount} openings filled</span>
       </div>
 
-      {stage === "OFFERED" ? (
+      {stage === "OFFERED" && !accepted ? (
         <>
           <p className="dialog-sub">
-            Hiring creates their account and an invitation link, fills their profile from the CV, and{" "}
+            The offer is recorded. Once the offer email has been sent (see the Interviews panel) and the candidate
+            replies, record their answer here.
+          </p>
+          <div className="cv-actions">
+            <button className="primary-button" type="button" disabled={pending} onClick={() => setAccepted(true)}>
+              Candidate accepted
+            </button>
+            <button className="secondary-button" type="button" disabled={pending} onClick={() => setDeclineOpen(true)}>
+              Candidate declined
+            </button>
+          </div>
+        </>
+      ) : null}
+
+      {stage === "OFFERED" && accepted ? (
+        <>
+          <p className="dialog-sub">
+            Hiring creates their account and a one-time invitation link, fills their profile from the CV, and{" "}
             {placement
               ? `places them in ${placement.departmentName} › ${placement.positionTitle}.`
               : "sends them to the unassigned queue to be placed in a department (this job has no department and position set)."}
@@ -106,9 +142,14 @@ export function HirePanel({
             </label>
           </div>
           {filled ? <p className="form-error" role="note">All openings are filled. Increase the number of openings on the job first.</p> : null}
-          <button className="primary-button" type="button" disabled={pending || filled || !name.trim() || !email.trim()} onClick={hire}>
-            {pending ? "Hiring..." : "Hire and create invitation"}
-          </button>
+          <div className="cv-actions">
+            <button className="primary-button" type="button" disabled={pending || filled || !name.trim() || !email.trim()} onClick={hire}>
+              {pending ? "Hiring..." : "Hire and create invitation"}
+            </button>
+            <button className="secondary-button" type="button" disabled={pending} onClick={() => setAccepted(false)}>
+              Back
+            </button>
+          </div>
         </>
       ) : null}
 
@@ -122,6 +163,12 @@ export function HirePanel({
               {pending ? "Working..." : "Create a new invite link"}
             </button>
           </>
+        ) : hiredUser.status === "DISABLED" ? (
+          <p className="dialog-sub">
+            {hiredUser.name}&apos;s account has been deactivated. This application stays as Hired for the record.
+            To bring them back, reactivate them from{" "}
+            <Link className="table-action-link" href="/admin/deactivated">Deactivated people</Link>.
+          </p>
         ) : (
           <p className="dialog-sub">
             {hiredUser.name} has an active account.{" "}
@@ -146,7 +193,22 @@ export function HirePanel({
         </div>
       ) : null}
 
-      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      <ConfirmDialog
+        open={declineOpen}
+        title={`Mark the offer as declined?`}
+        confirmLabel="Yes, declined"
+        pendingLabel="Saving..."
+        pending={pending}
+        onConfirm={decline}
+        onCancel={() => {
+          if (!pending) setDeclineOpen(false);
+        }}
+      >
+        <p>This records that {defaultName} declined the offer and closes their application.</p>
+        {error ? <p className="form-error" role="alert">{error}</p> : null}
+      </ConfirmDialog>
+
+      {error && !declineOpen ? <p className="form-error" role="alert">{error}</p> : null}
     </section>
   );
 }

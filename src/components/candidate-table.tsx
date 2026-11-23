@@ -168,6 +168,9 @@ export function CandidateTable({ rows, canManage, jobId, jobOpen }: Props) {
                   </td>
                   <td>
                     <span className={`status-pill ${STAGE_CLASS[r.stage]}`}>{STAGE_LABEL[r.stage]}</span>
+                    {r.stage === "HIRED" && r.accountDeactivated ? (
+                      <span className="chip chip-soft">Deactivated</span>
+                    ) : null}
                   </td>
                   <td>
                     <div className="skills-cell">

@@ -3,6 +3,7 @@ import type { ApplicationStage, JobStatus } from "@/generated/prisma/enums";
 import { requirePermission } from "@/lib/auth-authorization";
 import { parseExtractedCv, CURRENT_EXTRACTION_VERSION, type ExtractedCv } from "@/lib/cv-schema";
 import { prisma } from "@/lib/prisma";
+import { visibleMatch } from "@/lib/recruitment-scope";
 import { asStrings, scoreMatch, type Band, type Breakdown } from "@/lib/score";
 
 export type JobSummary = {
@@ -23,20 +24,21 @@ export type JobSummary = {
 };
 
 // HR view: every job, including manager requests waiting for a decision.
+// People who were already hired (for another job) are not counted as candidates.
 export async function listJobs(): Promise<JobSummary[]> {
   await requirePermission("recruitment:view");
   const jobs = await prisma.jobPosting.findMany({
     orderBy: { createdAt: "desc" },
     include: {
       department: { select: { name: true } },
-      _count: { select: { matches: true } },
-      matches: { orderBy: { score: "desc" }, take: 1, select: { score: true } },
+      _count: { select: { matches: { where: visibleMatch } } },
+      matches: { where: visibleMatch, orderBy: { score: "desc" }, take: 1, select: { score: true } },
     },
   });
 
   const pipelineCounts = await prisma.jobMatch.groupBy({
     by: ["jobId"],
-    where: { stage: { notIn: ["SUGGESTED", "REJECTED", "WITHDRAWN"] } },
+    where: { stage: { notIn: ["SUGGESTED", "REJECTED", "WITHDRAWN"] }, ...visibleMatch },
     _count: { _all: true },
   });
   const inPipeline = new Map(pipelineCounts.map((g) => [g.jobId, g._count._all]));
@@ -110,6 +112,8 @@ export type CandidateRow = {
   band: Band;
   breakdown: Breakdown;
   missing: string[];
+  // Only set on a HIRED row: the hired person's account has been deactivated.
+  accountDeactivated?: boolean;
 };
 
 export type JobDetail = {
@@ -137,8 +141,11 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
       department: { select: { name: true } },
       position: { select: { title: true } },
       matches: {
+        // The person hired for THIS job stays listed. People hired for other jobs do not.
+        where: visibleMatch,
         take: 500,
         include: {
+          hiredUser: { select: { status: true } },
           candidate: {
             select: {
               id: true,
@@ -176,6 +183,7 @@ export async function getJobDetail(jobId: string): Promise<JobDetail | null> {
       band: result.band,
       breakdown: result.breakdown,
       missing: result.missing,
+      accountDeactivated: m.hiredUser?.status === "DISABLED",
     };
   });
   rows.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName));
@@ -216,7 +224,7 @@ export type CandidateDetail = {
 
 export async function getCandidateDetail(jobId: string, candidateId: string): Promise<CandidateDetail | null> {
   await requirePermission("recruitment:view");
-  const [candidate, jobs, match] = await Promise.all([
+  const [candidate, jobs, match, hiredCount] = await Promise.all([
     prisma.candidate.findUnique({
       where: { id: candidateId },
       select: { id: true, fileName: true, extracted: true, file: { select: { candidateId: true } } },
@@ -226,11 +234,14 @@ export async function getCandidateDetail(jobId: string, candidateId: string): Pr
       where: { jobId_candidateId: { jobId, candidateId } },
       include: { events: { orderBy: { createdAt: "desc" }, take: 30 } },
     }),
+    prisma.jobMatch.count({ where: { candidateId, stage: "HIRED" } }),
   ]);
   const job = jobs.find((j) => j.id === jobId);
   // No match row means the job never opened for this candidate (for example it was closed
   // when the CV arrived). Reopening the job creates the row, so treat it as not found.
   if (!candidate || !job || !match) return null;
+  // Someone hired for another job is an employee now, not a candidate for this one.
+  if (match.stage !== "HIRED" && hiredCount > 0) return null;
 
   const profile = parseExtractedCv(candidate.extracted);
   const criteriaOf = (j: (typeof jobs)[number]) => ({
@@ -271,13 +282,17 @@ export async function getCandidateDetail(jobId: string, candidateId: string): Pr
   }));
 
   // Only jobs that are or were really open make sense as alternatives.
-  const otherJobs = jobs
-    .filter((j) => j.id !== job.id && (j.status === "OPEN" || j.status === "CLOSED"))
-    .map((j) => {
-      const r = scoreMatch(profile, criteriaOf(j));
-      return { jobId: j.id, title: j.title, score: r.score, band: r.band };
-    })
-    .sort((a, b) => b.score - a.score);
+  // A hired person has no alternatives.
+  const otherJobs: CandidateDetail["otherJobs"] =
+    match.stage === "HIRED"
+      ? []
+      : jobs
+          .filter((j) => j.id !== job.id && (j.status === "OPEN" || j.status === "CLOSED"))
+          .map((j) => {
+            const r = scoreMatch(profile, criteriaOf(j));
+            return { jobId: j.id, title: j.title, score: r.score, band: r.band };
+          })
+          .sort((a, b) => b.score - a.score);
 
   return { job: { id: job.id, title: job.title, status: job.status }, row, history, otherJobs };
 }

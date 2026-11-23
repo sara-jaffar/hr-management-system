@@ -41,6 +41,7 @@ export type ReviewState =
   | "NEEDS_TIMES"
   | "WAITING_HR"
   | "INTERVIEW"
+  | "READY_FOR_OFFER"
   | "OFFERED"
   | "HIRED"
   | "PASSED"
@@ -51,6 +52,7 @@ export function reviewState(
   stage: ApplicationStage,
   decision: ManagerDecision | null,
   proposedSlotCount: number,
+  interviewStatus?: "SCHEDULED" | "COMPLETED" | "CANCELLED" | "NO_SHOW",
 ): ReviewState | null {
   switch (stage) {
     case "SUGGESTED":
@@ -60,6 +62,7 @@ export function reviewState(
       if (decision === "INTERESTED") return proposedSlotCount > 0 ? "WAITING_HR" : "NEEDS_TIMES";
       return "NEEDS_DECISION";
     case "INTERVIEWING":
+      if (interviewStatus === "COMPLETED") return "READY_FOR_OFFER";
       return "INTERVIEW";
     case "OFFERED":
       return "OFFERED";
@@ -75,6 +78,7 @@ export const REVIEW_STATE_LABEL: Record<ReviewState, string> = {
   NEEDS_TIMES: "Propose new times",
   WAITING_HR: "Waiting for HR to confirm",
   INTERVIEW: "Interview scheduled",
+  READY_FOR_OFFER: "Feedback complete · Ready for offer",
   OFFERED: "Offer made",
   HIRED: "Hired",
   PASSED: "You passed",
@@ -88,6 +92,7 @@ export function reviewStateLabel(state: ReviewState, viewer: RecruitmentViewer):
     NEEDS_TIMES: "Manager requested new times",
     WAITING_HR: "Waiting for candidate confirmation",
     INTERVIEW: "Interview scheduled",
+    READY_FOR_OFFER: "Feedback complete · Ready for offer",
     OFFERED: "Offer made",
     HIRED: "Hired",
     PASSED: "Manager passed",
@@ -100,6 +105,7 @@ export const REVIEW_STATE_CLASS: Record<ReviewState, string> = {
   NEEDS_TIMES: "status-pending",
   WAITING_HR: "status-inactive",
   INTERVIEW: "status-approved",
+  READY_FOR_OFFER: "status-approved",
   OFFERED: "status-approved",
   HIRED: "status-approved",
   PASSED: "status-rejected",

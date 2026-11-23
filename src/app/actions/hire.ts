@@ -36,10 +36,12 @@ function refresh() {
   revalidatePath("/recruitment", "layout");
   revalidatePath("/admin/people");
   revalidatePath("/employees");
+  revalidatePath("/");
 }
 
 // OFFERED -> HIRED in ONE transaction: account + invitation, profile prefilled from the CV,
 // optional department assignment, stage change and audit trail. All of it or none of it.
+// The one-time link is returned to the caller once. HR copies it and sends it by hand.
 export async function hireCandidate(input: unknown): Promise<ActionResult<HireOutcome>> {
   try {
     const actor = await requirePermission("recruitment:manage");

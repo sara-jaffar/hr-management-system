@@ -36,6 +36,25 @@ export function interviewDraft(a: {
   };
 }
 
+// Sent when HR makes an offer. No link here: the account is only created at the hire step.
+export function offerDraft(a: { name: string; jobTitle: string }): EmailDraft {
+  return {
+    subject: `Job offer: ${a.jobTitle}`,
+    body: [
+      `Dear ${a.name},`,
+      "",
+      `Thank you for taking the time to interview with us. We are pleased to offer you the position of ${a.jobTitle}.`,
+      "",
+      "Please reply to this email to let us know whether you accept the offer. Once you confirm, we will send you a separate email with a link to set up your account.",
+      "",
+      "If you have any questions, just reply and we will be happy to help.",
+      "",
+      "Kind regards,",
+      "HR Team",
+    ].join("\n"),
+  };
+}
+
 export function inviteDraft(a: {
   name: string;
   jobTitle: string;

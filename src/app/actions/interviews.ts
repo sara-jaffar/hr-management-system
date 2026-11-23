@@ -8,7 +8,12 @@ import { failure, UserFacingError, type ActionResult } from "@/lib/recruitment-f
 import { interviewerBusy } from "@/lib/recruitment-schedule";
 import { moveStage } from "@/lib/recruitment-workflow";
 
-const refresh = () => revalidatePath("/recruitment", "layout");
+const refresh = () => {
+  revalidatePath("/recruitment", "layout");
+  revalidatePath("/manager");
+  revalidatePath("/dashboard");
+  revalidatePath("/");
+};
 
 const scheduleSchema = z.object({
   matchId: z.string().min(1).max(40),
@@ -73,6 +78,10 @@ export async function scheduleInterview(input: unknown): Promise<ActionResult<nu
       await tx.interviewSlot.updateMany({
         where: { matchId: d.matchId, status: "PROPOSED" },
         data: { status: "DISCARDED" },
+      });
+      await tx.jobMatch.update({
+        where: { id: d.matchId },
+        data: { scheduleNote: null },
       });
 
       if (match.stage === "SHORTLISTED") {
@@ -268,22 +277,18 @@ export async function submitInterviewFeedback(input: unknown): Promise<ActionRes
   }
 }
 
-// INTERVIEWING -> OFFERED. Needs finished feedback so nobody gets an offer on a hunch.
-export async function makeOffer(matchId: string, note?: string): Promise<ActionResult<null>> {
+// DEVELOPMENT ONLY. Moves a scheduled interview to one minute ago, so the interviewer can give
+// feedback now instead of waiting for the real time. Refuses to run in production.
+export async function fastForwardInterview(interviewId: string): Promise<ActionResult<null>> {
   try {
-    const session = await requirePermission("recruitment:manage");
-    const cleanNote = note?.trim().slice(0, 500) || undefined;
+    if (process.env.NODE_ENV === "production") return { ok: false, message: "Only available in development." };
+    await requirePermission("recruitment:manage");
 
-    await prisma.$transaction(async (tx) => {
-      const interviews = await tx.interview.findMany({ where: { matchId }, select: { status: true } });
-      if (interviews.some((i) => i.status === "SCHEDULED")) {
-        throw new UserFacingError("An interview is still waiting for feedback.");
-      }
-      if (!interviews.some((i) => i.status === "COMPLETED")) {
-        throw new UserFacingError("Complete at least one interview before making an offer.");
-      }
-      await moveStage(tx, matchId, "OFFERED", session.user.id, cleanNote);
+    const { count } = await prisma.interview.updateMany({
+      where: { id: interviewId, status: "SCHEDULED", scheduledAt: { gt: new Date() } },
+      data: { scheduledAt: new Date(Date.now() - 60_000) },
     });
+    if (count !== 1) return { ok: false, message: "This interview has already started or is not scheduled." };
 
     refresh();
     return { ok: true, data: null };
