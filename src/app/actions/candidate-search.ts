@@ -9,6 +9,7 @@ import { CURRENT_EXTRACTION_VERSION, parseExtractedCv } from "@/lib/cv-schema";
 import { candidateText, embedText } from "@/lib/embeddings";
 import { rankCandidates, type SearchCandidate, type SearchFilters } from "@/lib/candidate-search";
 import { prisma } from "@/lib/prisma";
+import { notHired } from "@/lib/recruitment-scope";
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; message: string };
 const PAGE_SIZE = 10;
@@ -97,11 +98,14 @@ export async function searchCandidates(input: unknown): Promise<ActionResult<Sea
     const matchWhere: Prisma.JobMatchWhereInput = { AND: [visibleJob, stageWhere] };
 
     // Candidates with no job match at all (uploaded while nothing was open) stay searchable by default.
-    const candidateWhere: Prisma.CandidateWhereInput = filters.stage
+    const stageScope: Prisma.CandidateWhereInput = filters.stage
       ? { matches: { some: matchWhere } }
       : includeClosed
         ? {}
         : { OR: [{ matches: { none: visibleJob } }, { matches: { some: matchWhere } }] };
+
+    // Hired people (and former employees) are never search results.
+    const candidateWhere: Prisma.CandidateWhereInput = { AND: [notHired, stageScope] };
 
     const candidates = await prisma.candidate.findMany({
       where: candidateWhere,

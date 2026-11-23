@@ -430,6 +430,7 @@ model JobMatch {
   @@unique([jobId, candidateId])
   @@index([jobId, score])
   @@index([jobId, stage])
+  @@index([candidateId, stage])
 }
 
 // Audit trail of every stage change. Written only by moveStage().

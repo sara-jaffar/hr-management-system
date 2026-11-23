@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/auth-authorization";
 import { parseExtractedCv } from "@/lib/cv-schema";
 import { prisma } from "@/lib/prisma";
 import { listMyJobRequests } from "@/lib/recruitment-queries";
+import { feedbackDueFor, visibleMatch } from "@/lib/recruitment-scope";
 import { asStrings } from "@/lib/score";
 
 /* ------------------------------------------------------------------ */
@@ -225,10 +226,15 @@ export async function getHrOverview() {
         title: true,
         headcount: true,
         department: { select: { name: true } },
-        _count: { select: { matches: true } },
+        // People already hired for another job are not counted as candidates.
+        _count: { select: { matches: { where: visibleMatch } } },
       },
     }),
-    prisma.jobMatch.groupBy({ by: ["stage"], where: { job: { status: "OPEN" } }, _count: { _all: true } }),
+    prisma.jobMatch.groupBy({
+      by: ["stage"],
+      where: { job: { status: "OPEN" }, ...visibleMatch },
+      _count: { _all: true },
+    }),
     prisma.jobMatch.count({ where: { stage: "HIRED", stageUpdatedAt: { gte: addDays(now, -30) } } }),
     prisma.interview.findMany({
       where: { status: "SCHEDULED", scheduledAt: { gte: now } },
@@ -242,7 +248,8 @@ export async function getHrOverview() {
         match: { select: { candidate: { select: { fileName: true, extracted: true } }, job: { select: { title: true } } } },
       },
     }),
-    prisma.interview.count({ where: { status: "SCHEDULED", scheduledAt: { lt: now } } }),
+    // Only the interviews THIS user has to give feedback on, never someone else's.
+    prisma.interview.count({ where: feedbackDueFor(session.user.id, now) }),
     prisma.employee.count({
       where: { ...activeEmployee, user: { OR: [{ profile: { is: null } }, { profile: { completedAt: null } }] } },
     }),
@@ -515,7 +522,7 @@ export async function getManagerOverview() {
         match: { select: { candidate: { select: { fileName: true, extracted: true } }, job: { select: { title: true } } } },
       },
     }),
-    prisma.interview.count({ where: { interviewerId: session.user.id, status: "SCHEDULED", scheduledAt: { lt: now } } }),
+    prisma.interview.count({ where: feedbackDueFor(session.user.id, now) }),
     getRecruitmentInboxCounts(),
   ]);
 

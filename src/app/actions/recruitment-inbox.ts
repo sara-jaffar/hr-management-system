@@ -2,6 +2,7 @@
 
 import { requireSession } from "@/lib/auth-authorization";
 import { prisma } from "@/lib/prisma";
+import { notHired } from "@/lib/recruitment-scope";
 
 export type RecruitmentInboxCounts = {
   candidates: number;
@@ -21,12 +22,14 @@ export async function getRecruitmentInboxCounts(): Promise<RecruitmentInboxCount
       where: isHr
         ? {
             stage: "SHORTLISTED",
+            candidate: notHired,
             managerDecision: "INTERESTED",
             slots: { some: { status: "PROPOSED" } },
             job: { status: { in: ["OPEN", "CLOSED"] } },
           }
         : {
             stage: "SHORTLISTED",
+            candidate: notHired,
             job: {
               status: { in: ["OPEN", "CLOSED"] },
               department: { deletedAt: null, manager: { userId: session.user.id, deletedAt: null } },
@@ -52,6 +55,7 @@ export async function getRecruitmentInboxCounts(): Promise<RecruitmentInboxCount
       ? prisma.jobMatch.count({
           where: {
             stage: "INTERVIEWING",
+            candidate: notHired,
             job: { status: { in: ["OPEN", "CLOSED"] } },
             interviews: {
               some: { status: "COMPLETED" },

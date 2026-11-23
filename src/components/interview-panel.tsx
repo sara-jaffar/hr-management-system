@@ -8,7 +8,7 @@ import { EmailDraftBox } from "@/components/email-draft-box";
 import { LocalDateTime } from "@/components/local-date-time";
 import { MakeOfferButton } from "@/components/make-offer-button";
 import type { ApplicationStage } from "@/generated/prisma/enums";
-import { interviewDraft } from "@/lib/recruitment-emails";
+import { interviewDraft, offerDraft } from "@/lib/recruitment-emails";
 import type { ActionResult } from "@/lib/recruitment-failure";
 import type { InterviewItem, InterviewerOption } from "@/lib/recruitment-interviews";
 import {
@@ -49,6 +49,7 @@ export function InterviewPanel({
 
   const canSchedule = stage === "SHORTLISTED" || stage === "INTERVIEWING";
   const canOffer = stage === "INTERVIEWING";
+  const hasOffer = stage === "OFFERED";
 
   function run(action: () => Promise<ActionResult<null>>) {
     setError(null);
@@ -121,6 +122,8 @@ export function InterviewPanel({
   // Nothing to show before an interview exists, unless HR is expected to schedule it.
   if (interviews.length === 0 && !canSchedule) return null;
 
+  const offerEmail = hasOffer ? offerDraft({ name: candidateName, jobTitle }) : null;
+
   return (
     <section className="panel ip-panel no-print" aria-labelledby="interviews-heading">
       <div className="ip-head">
@@ -129,7 +132,7 @@ export function InterviewPanel({
           <MakeOfferButton
             matchId={matchId}
             name={candidateName}
-            email={candidateEmail ?? ""}
+            hasEmail={Boolean(candidateEmail)}
             disabled={pending}
           />
         ) : null}
@@ -139,6 +142,17 @@ export function InterviewPanel({
         <p className="form-error" role="note">
           This candidate has no email address on their CV, so an offer cannot be sent.
         </p>
+      ) : null}
+
+      {offerEmail ? (
+        <div className="ip-item">
+          <h3>Offer email</h3>
+          <p className="dialog-sub">
+            The offer is recorded. Review the message and send it to the candidate (in development it is printed in
+            the server console).
+          </p>
+          <EmailDraftBox to={candidateEmail} subject={offerEmail.subject} body={offerEmail.body} template="offer" />
+        </div>
       ) : null}
 
       {interviews.length === 0 ? <p className="dialog-sub">No interview scheduled yet.</p> : null}
