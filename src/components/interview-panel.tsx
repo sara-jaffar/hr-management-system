@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { cancelInterview, makeOffer, markNoShow, scheduleInterview } from "@/app/actions/interviews";
+import { cancelInterview, fastForwardInterview, markNoShow, scheduleInterview } from "@/app/actions/interviews";
 import { ActionDialog } from "@/components/action-dialog";
 import { EmailDraftBox } from "@/components/email-draft-box";
 import { LocalDateTime } from "@/components/local-date-time";
+import { MakeOfferButton } from "@/components/make-offer-button";
 import type { ApplicationStage } from "@/generated/prisma/enums";
 import { interviewDraft } from "@/lib/recruitment-emails";
 import type { ActionResult } from "@/lib/recruitment-failure";
@@ -26,6 +27,8 @@ type Props = {
   interviewerOptions: InterviewerOption[];
   defaultInterviewerId: string | null;
 };
+
+const IS_DEV = process.env.NODE_ENV !== "production";
 
 export function InterviewPanel({
   matchId,
@@ -51,8 +54,12 @@ export function InterviewPanel({
     setError(null);
     startTransition(async () => {
       const result = await action();
-      if (!result.ok) setError(result.message);
-      else router.refresh();
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      window.dispatchEvent(new Event("recruitment-changed"));
+      router.refresh();
     });
   }
 
@@ -80,6 +87,7 @@ export function InterviewPanel({
         return;
       }
       form.reset();
+      window.dispatchEvent(new Event("recruitment-changed"));
       router.refresh();
     });
   }
@@ -118,18 +126,20 @@ export function InterviewPanel({
       <div className="ip-head">
         <h2 id="interviews-heading">Interviews</h2>
         {canOffer ? (
-          <button
-            className="primary-button"
-            type="button"
+          <MakeOfferButton
+            matchId={matchId}
+            name={candidateName}
+            email={candidateEmail ?? ""}
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Make an offer to ${candidateName}?`)) run(() => makeOffer(matchId));
-            }}
-          >
-            {pending ? "Working..." : "Make offer"}
-          </button>
+          />
         ) : null}
       </div>
+
+      {canOffer && !candidateEmail ? (
+        <p className="form-error" role="note">
+          This candidate has no email address on their CV, so an offer cannot be sent.
+        </p>
+      ) : null}
 
       {interviews.length === 0 ? <p className="dialog-sub">No interview scheduled yet.</p> : null}
 
@@ -178,6 +188,17 @@ export function InterviewPanel({
                 >
                   Mark as no-show
                 </button>
+                {IS_DEV && new Date(i.scheduledAt).getTime() > Date.now() ? (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    disabled={pending}
+                    title="Development only: start this interview now so feedback can be given."
+                    onClick={() => run(() => fastForwardInterview(i.id))}
+                  >
+                    Skip wait (dev)
+                  </button>
+                ) : null}
               </div>
             ) : null}
             {draftFor === i.id ? renderDraft(i) : null}

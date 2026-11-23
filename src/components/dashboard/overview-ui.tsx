@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import type { InterviewRow, LeaveRow } from "@/lib/dashboard-queries";
+import type { InterviewRow, LeaveRow, OfferRow } from "@/lib/dashboard-queries";
 
 const TZ = "Asia/Bahrain";
 
@@ -160,6 +160,27 @@ export function InterviewRows({ rows }: { rows: InterviewRow[] }) {
             <>
               {formatDateTime(r.scheduledAt)}
               <small>{titleCase(r.mode)}</small>
+            </>
+          }
+        />
+      ))}
+    </>
+  );
+}
+
+// Offers sent and not answered yet. The oldest wait comes first.
+export function OfferRows({ rows }: { rows: OfferRow[] }) {
+  return (
+    <>
+      {rows.map((r) => (
+        <Row
+          key={r.id}
+          primary={r.candidate}
+          secondary={r.job}
+          aside={
+            <>
+              {r.daysWaiting === 0 ? "Today" : `${r.daysWaiting} day${r.daysWaiting === 1 ? "" : "s"}`}
+              <small>waiting for reply</small>
             </>
           }
         />

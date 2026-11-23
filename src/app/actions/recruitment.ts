@@ -398,6 +398,7 @@ export async function setApplicationStage(matchId: string, to: string, note?: st
     });
 
     revalidatePath("/recruitment", "layout");
+    revalidatePath("/");
     return { ok: true, data: null };
   } catch (err) {
     return failure(err);

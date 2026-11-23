@@ -6,10 +6,12 @@ export const ALLOWED: Record<ApplicationStage, readonly ApplicationStage[]> = {
   SUGGESTED: ["SHORTLISTED", "REJECTED"],
   SHORTLISTED: ["SUGGESTED", "INTERVIEWING", "REJECTED"],
   INTERVIEWING: ["OFFERED", "REJECTED"],
-  OFFERED: ["HIRED", "REJECTED", "WITHDRAWN"],
+  // INTERVIEWING: HR cancels the offer and can make it again.
+  OFFERED: ["HIRED", "INTERVIEWING", "REJECTED", "WITHDRAWN"],
   HIRED: [],
-  REJECTED: [],
-  WITHDRAWN: [],
+  // SHORTLISTED: HR reopens a rejected or declined application.
+  REJECTED: ["SHORTLISTED"],
+  WITHDRAWN: ["SHORTLISTED"],
 };
 
 export class StageError extends Error {}

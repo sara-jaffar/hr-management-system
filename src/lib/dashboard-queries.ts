@@ -87,6 +87,14 @@ export type InterviewRow = {
   mode: string;
 };
 
+export type OfferRow = {
+  id: string;
+  candidate: string;
+  job: string;
+  daysWaiting: number;
+  href: string;
+};
+
 const ACTIVITY_ACTIONS: AuditAction[] = [
   "EMPLOYEE_CREATED",
   "EMPLOYEE_UPDATED",
@@ -145,6 +153,7 @@ export async function getHrOverview() {
     newJoiners,
     activity,
     inbox,
+    offersWaiting,
   ] = await Promise.all([
     prisma.employee.groupBy({ by: ["status"], where: { deletedAt: null }, _count: { _all: true } }),
     prisma.department.findMany({
@@ -256,6 +265,18 @@ export async function getHrOverview() {
       select: { id: true, action: true, createdAt: true, actor: { select: { name: true } } },
     }),
     getRecruitmentInboxCounts(),
+    // Offers sent and still unanswered, oldest first.
+    prisma.jobMatch.findMany({
+      where: { stage: "OFFERED", job: { status: { in: ["OPEN", "CLOSED"] } } },
+      orderBy: { stageUpdatedAt: "asc" },
+      take: 5,
+      select: {
+        id: true,
+        stageUpdatedAt: true,
+        candidate: { select: { fileName: true, extracted: true } },
+        job: { select: { id: true, title: true } },
+      },
+    }),
   ]);
 
   /* headcount */
@@ -346,6 +367,13 @@ export async function getHrOverview() {
       })),
       overdueInterviews,
       inbox,
+      offersWaiting: offersWaiting.map<OfferRow>((o) => ({
+        id: o.id,
+        candidate: candidateName(o.candidate.extracted, o.candidate.fileName),
+        job: o.job.title,
+        daysWaiting: Math.max(0, Math.floor((now.getTime() - o.stageUpdatedAt.getTime()) / 86_400_000)),
+        href: `/recruitment/${o.job.id}`,
+      })),
     },
     people: {
       incompleteProfiles,
